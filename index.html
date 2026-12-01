@@ -197,13 +197,51 @@ async function busy(btn, fn){
 }
 function quiet(p){ return p.catch(()=>{}); }
 
+// Connection: normal fetch first; if the browser blocks Google's reply (CORS), switch to the backup route for this session.
+let TRANSPORT = 'fetch';
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+function jsonp(url){
+  return new Promise(ok=>{
+    const cb='__spo'+Math.random().toString(36).slice(2), s=document.createElement('script');
+    const done = v => { try{ delete window[cb]; }catch(e){ window[cb]=undefined; } s.remove(); ok(v); };
+    window[cb] = d => done(d);
+    s.onerror = () => done(undefined);
+    s.src = url + '&cb=' + cb + '&_=' + Date.now();
+    document.head.appendChild(s);
+  });
+}
+const newRid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^\w-]/g,'');
+async function pollResult(rid, tries){
+  for(let i=0;i<tries;i++){
+    const r = await jsonp(API_URL + (API_URL.includes('?')?'&':'?') + 'rid=' + rid);
+    if(r) return r;
+    await sleep(i<3 ? 250 : 700);
+  }
+  return null;
+}
+async function relay(payload){
+  payload.rid = newRid();
+  try { await fetch(API_URL, { method:'POST', mode:'no-cors', body: JSON.stringify(payload) }); }
+  catch(e){ throw new Error('Can’t reach the server. Check your connection and try again.'); }
+  const r = await pollResult(payload.rid, 12);
+  if(r) return r;
+  throw new Error('The server didn’t answer. Please try again.');
+}
 async function api(action, data={}){
   if(API_URL.indexOf('http')!==0) throw new Error('Paste your Apps Script /exec URL into API_URL in index.html.');
-  let res;
-  try {
-    res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action}, data)) });
-  } catch(e){ throw new Error('Can’t reach the server. Check your connection and try again.'); }
-  const j = await res.json();
+  const payload = Object.assign({action}, data);
+  let j = null;
+  if(TRANSPORT==='fetch'){
+    payload.rid = newRid();
+    try {
+      const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) });
+      j = await res.json();
+    } catch(e){
+      TRANSPORT = 'relay';
+      j = await pollResult(payload.rid, 3);   // the request may have run even though the reply was blocked — don't send it twice
+    }
+  }
+  if(!j) j = await relay(payload);
   if(!j.ok){
     if(j.error==='SESSION_EXPIRED'){ store.del('spo_staff'); STAFF=null; setTimeout(route,0); throw new Error('Your session expired. Please sign in again.'); }
     throw new Error(j.error);
