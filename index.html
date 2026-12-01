@@ -381,22 +381,51 @@ async function stampGoodPWR(doc, gp){
   put(7, gp.name, 357, 36, 10, 180);                                       // p8 First & Last name
   put(7, gp.date, 357, 79, 10);                                            // p8 Date
 }
-async function addCertificate(doc, title, rows){
+// Audit page appended to every signed document. opts.docId prints the GoodPWR Document ID.
+async function addCertificate(doc, title, rows, opts={}){
   const {StandardFonts, rgb} = PDFLib;
   const page = doc.addPage([612,792]);
   const f = await doc.embedFont(StandardFonts.Helvetica), b = await doc.embedFont(StandardFonts.HelveticaBold);
-  let y = 740;
-  page.drawText('GOODPWR SOLAR', {x:50,y,size:9,font:b,color:rgb(.31,.48,.16)}); y-=26;
-  page.drawText(winAnsi(title), {x:50,y,size:17,font:b,color:rgb(.1,.1,.1)}); y-=16;
-  page.drawText('Electronic record & signature audit trail (ESIGN Act / UETA)', {x:50,y,size:9,font:f,color:rgb(.4,.4,.4)}); y-=14;
-  page.drawLine({start:{x:50,y},end:{x:562,y},thickness:.7,color:rgb(.8,.8,.8)}); y-=22;
+  try { const logo = await doc.embedPng(await gpLogoPng()); page.drawImage(logo, {x:50, y:716, width:44, height:44}); } catch(e){}
+  let y = 742;
+  page.drawText('GOODPWR SOLAR, LLC', {x:102,y,size:9,font:b,color:rgb(.31,.48,.16)}); y-=20;
+  page.drawText(winAnsi(title), {x:102,y,size:17,font:b,color:rgb(.1,.1,.1)}); y-=22;
+  if(opts.docId){ page.drawText('Document ID: '+opts.docId, {x:50,y,size:9.5,font:b,color:rgb(.2,.2,.2)}); y-=13; }
+  page.drawText('Electronic record & signature audit trail — U.S. ESIGN Act (15 U.S.C. 7001) and UETA', {x:50,y,size:8.5,font:f,color:rgb(.4,.4,.4)}); y-=12;
+  page.drawLine({start:{x:50,y},end:{x:562,y},thickness:.7,color:rgb(.8,.8,.8)}); y-=20;
   rows.forEach(([k,v])=>{
-    page.drawText(winAnsi(k), {x:50,y,size:9,font:b,color:rgb(.25,.25,.25)});
-    const lines = wrapText(v||'-', f, 9, 340);
-    lines.forEach((ln,i)=> page.drawText(ln, {x:215,y:y-i*12,size:9,font:f,color:rgb(.1,.1,.1)}));
-    y -= Math.max(1,lines.length)*12 + 9;
+    if(k==='—'){ y-=4; page.drawText(winAnsi(v), {x:50,y,size:10,font:b,color:rgb(.31,.48,.16)}); y-=16; return; }
+    const kl = wrapText(k, b, 8.5, 162);
+    kl.forEach((ln,i)=> page.drawText(ln, {x:50,y:y-i*11,size:8.5,font:b,color:rgb(.25,.25,.25)}));
+    const lines = wrapText(v||'-', f, 8.5, 335);
+    lines.forEach((ln,i)=> page.drawText(ln, {x:222,y:y-i*11,size:8.5,font:f,color:rgb(.1,.1,.1)}));
+    y -= Math.max(1,lines.length,kl.length)*11 + 7;
   });
+  y -= 8;
+  page.drawLine({start:{x:50,y},end:{x:562,y},thickness:.5,color:rgb(.85,.85,.85)}); y-=14;
+  wrapText('This certificate is part of the signed record. Each signer agreed to do business electronically and their identity was tied to the private link emailed to them. GoodPWR stores the SHA-256 fingerprint of this file at the moment it was signed, and the stored copy is locked as read-only. Any change to this file - even one character - produces a different fingerprint, so GoodPWR can prove whether a copy is the original.', f, 8, 512)
+    .forEach(ln=>{ page.drawText(ln,{x:50,y,size:8,font:f,color:rgb(.35,.35,.35)}); y-=10.5; });
+  return page;
 }
+// Small "Document ID" line on every page so pages can't be swapped without it showing.
+async function stampFooter(doc, docId, label, from=0){
+  const f = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  doc.getPages().forEach((pg,i)=>{ if(i<from) return;
+    pg.drawText(winAnsi('GoodPWR Document ID: '+docId+'  ·  '+label+'  ·  Page '+(i+1)), {x:36, y:8, size:6, font:f, color:PDFLib.rgb(.45,.45,.45)}); });
+}
+function finalizePdf(doc, title, docId){
+  try { doc.setTitle(title); doc.setAuthor('GOODPWR Solar, LLC'); doc.setSubject(title+' — electronically signed');
+    doc.setCreator('GoodPWR Sales Partner Portal'); doc.setProducer('GoodPWR Sales Partner Portal');
+    doc.setKeywords(['GoodPWR', docId||'']); doc.setModificationDate(new Date()); } catch(e){}
+}
+let GP_PNG = null;
+async function gpLogoPng(){
+  if(GP_PNG) return GP_PNG;
+  const img = new Image(); img.src = GP_LOGO; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img,0,0);
+  return GP_PNG = b64ToBytes(c.toDataURL('image/png').split(',')[1]);
+}
+const fmtStamp = s => { if(!s) return '-'; const d=new Date(s); return isNaN(d)?String(s):d.toString().replace(/ \(.*\)$/,'')+' | '+d.toISOString(); };
 
 /* ==================== PDF: IRS W-9 ==================== */
 const W9CLASS = [['individual','Individual / sole proprietor'],['ccorp','C corporation'],['scorp','S corporation'],
@@ -425,7 +454,7 @@ async function buildW9(w, sig, auth, offs={}){
   const form = doc.getForm();
   const fields = form.getFields();
   const byEnd = suf => fields.find(f=>f.getName().endsWith(suf));
-  if(!byEnd('f1_01[0]')) throw new Error('This W-9 template isn’t the fillable IRS version (Rev. March 2024). Upload the official fillable fw9.pdf in Settings.');
+  if(!byEnd('f1_01[0]')) return stampW9(doc, w, sig, offs);   // flattened W-9 (no fillable boxes) → write on the page
   const T = (suf, val) => { const f=byEnd(suf); if(!(f instanceof PDFTextField) || !val) return;
     val = winAnsi(val); try{ f.setText(val); }catch(e){ const m=f.getMaxLength(); try{ f.setText(m?val.slice(0,m):val); }catch(e2){} } };
   const C = suf => { const f=byEnd(suf); if(f instanceof PDFCheckBox) f.check(); };
@@ -450,7 +479,47 @@ async function buildW9(w, sig, auth, offs={}){
     await drawSig(doc, p1, sig.png, {x:pos.sigX+dx, y:pos.sigY+dy, w:190, h:22});
     p1.drawText(sig.date, {x:pos.dateX+dx, y:pos.dateY+dy, size:10, font:helv, color:rgb(.07,.13,.36)});
   }
-  for(let i=doc.getPageCount()-1;i>0;i--) doc.removePage(i);   // keep the form page only
+  return doc;
+}
+
+// W-9 (Rev. March 2024) positions, measured in PDF points from the top of page 1
+const W9 = {
+  box:{individual:[73,180.2], ccorp:[180,180.2], scorp:[252,180.2], partnership:[324,180.2], trust:[388.8,180.2], llc:[73,193.5], other:[73,230]},
+  foreignBox:[440.6,263],
+  ssnCells:[0,1,2,4,5,7,8,9,10], einCells:[0,1,3,4,5,6,7,8,9], cell0:417.6, cellW:14.4, ssnTop:389.5, einTop:437.5
+};
+async function stampW9(doc, w, sig, offs){
+  const {StandardFonts, rgb} = PDFLib;
+  const p1 = doc.getPages()[0];
+  const f = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const ink = rgb(.07,.13,.36);
+  const put = (text, x, top, size=10, maxW) => { text = winAnsi(text); if(!text) return;
+    let s=size; while(maxW && s>6 && f.widthOfTextAtSize(text,s)>maxW) s-=.5;
+    p1.drawText(text, {x, y:792-top, size:s, font:f, color:ink}); };
+  const X = ([x,top]) => p1.drawText('X', {x:x+1.4, y:792-(top+7.1), size:8, font:fb, color:ink});
+  put(w.name, 67, 125, 11, 500);
+  put(w.business, 67, 152.5, 11, 500);
+  if(W9.box[w.cls]) X(W9.box[w.cls]);
+  if(w.cls==='llc') put(w.llc, 428, 201.5, 10);
+  if(w.cls==='other') put(w.otherText, 165, 237.5, 9, 260);
+  if(w.foreign) X(W9.foreignBox);
+  put(w.exemptPayee, 549, 202.5, 9, 26);
+  put(w.fatca, 506, 238.5, 9, 68);
+  put(w.address, 67, 296.5, 10, 318);
+  put(w.city, 67, 320.5, 10, 318);
+  put(w.accounts, 67, 341, 9, 500);
+  put('GOODPWR Solar, LLC', 395, 297, 7.5, 180);
+  put('390 Interlocken Crescent, Ste 350, Broomfield, CO', 395, 306, 6.5, 180);
+  const tin = String(w.tin||'').replace(/\D/g,'');
+  const cells = w.tinType==='SSN' ? W9.ssnCells : W9.einCells, top = w.tinType==='SSN' ? W9.ssnTop : W9.einTop;
+  cells.forEach((c,i)=>{ const ch = tin[i]; if(!ch) return;
+    const cx = W9.cell0 + c*W9.cellW + W9.cellW/2 - fb.widthOfTextAtSize(ch,11)/2;
+    p1.drawText(ch, {x:cx, y:792-top, size:11, font:fb, color:ink}); });
+  if(sig){
+    const dx=Number(offs.dx)||0, dy=Number(offs.dy)||0;
+    await drawSig(doc, p1, sig.png, {x:114+dx, y:792-598+dy, w:240, h:22});
+    put(sig.date, 407+dx, 597-dy, 10);
+  }
   return doc;
 }
 
@@ -506,7 +575,13 @@ const CSTOKEN = PARAMS.get('cs');
 let STAFF = store.get('spo_staff');
 
 window.addEventListener('hashchange', route);
+function setFavicon(src, title){
+  let l = document.querySelector('link[rel=icon]'); if(!l){ l=document.createElement('link'); l.rel='icon'; document.head.appendChild(l); }
+  l.href = src; if(title) document.title = title;
+}
 function route(){
+  if(CSTOKEN || PTOKEN) setFavicon(GP_LOGO, 'GoodPWR · Sales Partner Onboarding');
+  else setFavicon(SQ_LOGO, 'Sales Squad Portal · GoodPWR');
   if(CSTOKEN) return countersignApp();
   if(PTOKEN) return partnerApp();
   if(!STAFF) return staffLogin();
@@ -517,6 +592,7 @@ function route(){
   if(view==='edit') return editor(id);
   if(view==='partner') return partnerDetail(id);
   if(view==='settings') return settingsView();
+  if(view==='verify') return verifyView();
   return dashboard();
 }
 function brandHtml(){ return `<div class="brand"><img src="${SQ_LOGO}" alt="" class="sq"><span>SALES SQUAD <b>PORTAL</b></span></div>`; }
@@ -525,7 +601,7 @@ function topbar(){
   const h = location.hash.replace(/^#/,'').split('/')[0] || 'partners';
   const on = v => (v===h || (v==='partners' && (h==='partner'||h==='edit'))) ? 'on':'';
   $('#top').innerHTML = `<div class="top"><div class="in">${brandHtml()}
-    <nav class="nav"><a href="#partners" class="${on('partners')}">Sales Partners</a><a href="#new" class="${on('new')}">+ New Partner</a><a href="#settings" class="${on('settings')}">Settings</a></nav>
+    <nav class="nav"><a href="#partners" class="${on('partners')}">Sales Partners</a><a href="#new" class="${on('new')}">+ New Partner</a><a href="#verify" class="${on('verify')}">Verify a document</a><a href="#settings" class="${on('settings')}">Settings</a></nav>
     <div class="who"><span class="hide-sm">${esc(STAFF.name)}</span><button class="sm" id="logout">Sign out</button></div></div></div>`;
   $('#logout').onclick = ()=>{ quiet(api('staffLogout', auth())); store.del('spo_staff'); STAFF=null; location.hash=''; route(); };
 }
@@ -824,15 +900,54 @@ function countersignModal(p, d){
     const doc = await PDFLib.PDFDocument.load(src);
     const now = new Date();
     await stampGoodPWR(doc, {png:pad.png(), name, date:fmtDate(now)});
-    await addCertificate(doc, 'Countersignature Certificate', [
-      ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Sales Partner', p.company],
-      ['Partner-signed copy SHA-256', d.hash], ['Countersigned for GOODPWR Solar by', name],
-      ['Staff account', STAFF.email+' (verified by one-time code)'],
-      ['Countersigned', now.toString()], ['Device / browser', navigator.userAgent]]);
+    const m = d.meta||{};
+    await addCertificate(doc, 'Certificate of Completion', [
+      ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Sales Partner', p.agreementName||p.company],
+      ['Markets', p.markets.join(', ')], ['Status','Completed — signed by both parties'],
+      ['—','Sales Partner'],
+      ['Invite / signing link sent to', p.email+'  ('+fmtStamp(p.invitedAt)+')'], ['First opened the portal', fmtStamp(p.openedAt)],
+      ['Signed by', (m.signerName||'')+(m.signerTitle?', '+m.signerTitle:'')+' — '+(m.signerEmail||'')],
+      ['Consented to sign electronically', fmtStamp(m.consentAt)], ['Signed (server time)', fmtStamp(m.signedAtServer)],
+      ['Device / browser', m.userAgent||'-'],
+      ['—','GOODPWR Solar'],
+      ['Countersigned by', name+' — '+STAFF.email+' (staff sign-in verified by emailed code)'],
+      ['Countersigned', fmtStamp(now)], ['Device / browser', navigator.userAgent],
+      ['—','Integrity'],
+      ['SHA-256 of partner-signed copy', d.hash]], {docId: d.docId});
+    await stampFooter(doc, d.docId, 'Sales Partner Agreement', doc.getPageCount()-1);
+    finalizePdf(doc, 'GOODPWR Solar Sales Partner Agreement — '+(p.agreementName||p.company)+' (Fully Executed)', d.docId);
     const bytes = await doc.save();
     const np = await api('countersign', Object.assign({docId:d.docId, pdfB64:bytesToB64(bytes), signerName:name}, auth()));
     closeModal(); toast('Agreement countersigned and approved'); drawDetail(np);
   });
+}
+
+/* =========================================================================
+   STAFF: VERIFY A DOCUMENT
+   ========================================================================= */
+function verifyView(){
+  $('#app').innerHTML = `<div class="wrap narrow"><h1>Verify a document</h1>
+    <div class="card"><p class="muted" style="margin-top:0">Got a signed agreement or W-9 back from a partner and want to be sure it’s genuine? Drop it here. The portal computes its SHA-256 fingerprint on your computer (the file isn’t uploaded) and compares it with the fingerprint saved when it was signed.</p>
+      <label class="drop" style="padding:26px"><input type="file" accept="application/pdf" id="vf"><span class="lfn" id="vfn">📄 Choose a PDF</span></label>
+      <div id="vres" style="margin-top:16px"></div></div></div>`;
+  $('#vf').onchange = async e => {
+    const f = e.target.files[0]; if(!f) return;
+    $('#vfn').textContent = '📄 '+f.name;
+    $('#vres').innerHTML = '<div class="loading"><span class="spin"></span> Checking…</div>';
+    try {
+      const hash = await sha256Hex(new Uint8Array(await f.arrayBuffer()));
+      const r = await api('verifyDoc', Object.assign({hash}, auth()));
+      $('#vres').innerHTML = r.match
+        ? `<div class="ok-banner"><b>✓ Authentic — this is the original, unchanged file.</b><br>
+           ${esc(r.label)} · ${esc(r.partner||'')} · Document ID ${esc(r.docId)}<br>
+           ${r.kind==='executed'?'Fully executed copy (signed by both parties).':'Partner-signed copy.'}
+           Signed by ${esc(r.signerName||'-')} ${r.signerEmail?'('+esc(r.signerEmail)+')':''} on ${fmtWhen(r.signedAt)}.
+           ${r.countersignName?`Countersigned by ${esc(r.countersignName)} on ${fmtWhen(r.countersignedAt)}.`:''}
+           ${r.partnerId?`<br><a href="#partner/${esc(r.partnerId)}">Open partner →</a>`:''}</div>`
+        : `<div class="note red"><b>✕ No match.</b> This file is not identical to any document signed through the portal. It may have been edited, re-saved or printed to PDF. Compare it with the locked original in the partner’s Drive folder.</div>`;
+      $('#vres').insertAdjacentHTML('beforeend', `<p class="small muted" style="word-break:break-all">SHA-256: ${hash}</p>`);
+    } catch(err){ $('#vres').innerHTML = `<div class="note red">${esc(err.message)}</div>`; }
+  };
 }
 
 /* =========================================================================
@@ -925,7 +1040,7 @@ async function partnerApp(){
   $('#top').innerHTML = `<div class="top light"><div class="in">${gpBrand()}<span style="flex:1"></span><div class="who">Sales Partner Onboarding</div></div></div>`;
   $('#app').innerHTML = `<div class="wrap narrow"><div class="loading"><span class="spin"></span> Loading your onboarding…</div></div>`;
   quiet(template('agreement', pauth())); quiet(template('w9', pauth()));   // preload while they fill the profile
-  try { P = await api('partnerLoad', pauth()); }
+  try { P = await api('partnerLoad', Object.assign(pauth(), {ua:navigator.userAgent})); }
   catch(e){ $('#app').innerHTML = `<div class="wrap narrow"><div class="card center"><h2>We couldn’t open this link</h2><p class="muted">${esc(e.message)}</p></div></div>`; return; }
   P.profileAt ? partnerDocs() : partnerProfile();
 }
@@ -1059,13 +1174,21 @@ function agreementStep(el){
     const date = fmtDate(), signedAt = new Date(), t = terms();
     const unsignedHash = await sha256Hex(await (await buildAgreement(t, {auth:pauth(), effectiveDate:date})).doc.save());
     const {doc} = await buildAgreement(t, {auth:pauth(), effectiveDate:date, partnerSig:{png, name, date}});
-    await addCertificate(doc, 'Electronic Signature Certificate', [
-      ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Agreement version','v'+P.termsVersion],
-      ['Sales Partner (as entered)', agName], ['Signer', name + (title?', '+title:'')], ['Signer email', email],
-      ['Private signing link sent to', P.email],
-      ['Consent to sign electronically', consentAt], ['Signed', signedAt.toString()+' | '+signedAt.toISOString()],
-      ['Markets', P.markets.join(', ')], ['Device / browser', navigator.userAgent],
-      ['Unsigned document SHA-256', unsignedHash]]);
+    const agDoc = P.docs.find(d=>d.type==='AGREEMENT') || {};
+    await addCertificate(doc, 'Certificate of Completion — Partner Signature', [
+      ['Document','GOODPWR Solar Sales Partner Agreement (2026), version '+P.termsVersion],
+      ['Sales Partner (as entered)', agName], ['Markets', P.markets.join(', ')],
+      ['—','Signer'],
+      ['Name', name + (title?', '+title:'')], ['Email', email], ['Signature', 'Drawn/typed electronic signature on page 7'],
+      ['—','Events'],
+      ['Private signing link sent to', P.email + (P.invitedAt?'  ('+fmtStamp(P.invitedAt)+')':'')],
+      ['Consented to sign electronically', fmtStamp(consentAt)], ['Signed', fmtStamp(signedAt)],
+      ['Device / browser', navigator.userAgent],
+      ['—','Integrity'],
+      ['SHA-256 of agreement before signing', unsignedHash],
+      ['Next step', 'Countersignature by GOODPWR Solar']], {docId: agDoc.docId});
+    await stampFooter(doc, agDoc.docId||'-', 'Sales Partner Agreement');
+    finalizePdf(doc, 'GOODPWR Solar Sales Partner Agreement — '+agName, agDoc.docId);
     const bytes = await doc.save();
     const hash = await sha256Hex(bytes);
     const np = await api('partnerSubmitAgreement', Object.assign(pauth(), {pdfB64:bytesToB64(bytes), hash, unsignedHash, agreementName:agName, signerName:name, signerTitle:title, signerEmail:email,
@@ -1104,7 +1227,8 @@ function w9Step(el){
   const parts = String(P.address||'').split(',');
   if(parts.length>=2){ $('#w_addr').value = parts[0].trim(); $('#w_city').value = parts.slice(1).join(',').trim(); } else $('#w_addr').value = P.address||'';
   const pad = sigPad($('#wpad'));
-  let useLast = false;
+  let useLast = false, certAt = '';
+  $('#w_cert').onchange = e => { certAt = e.target.checked ? new Date().toISOString() : ''; };
   if(LAST_SIG) $('#w_samep').classList.remove('hide');
   $('#w_same').onclick = ()=>{ useLast=true; $('#wpad').innerHTML='<p class="small muted">✓ Using your agreement signature.</p>'; $('#w_samep').remove(); };
   const cls = () => ($('input[name=cls]:checked',el)||{}).value||'';
@@ -1142,9 +1266,26 @@ function w9Step(el){
   });
   $('#w_sub').onclick = e => busy(e.currentTarget, async()=>{
     const w = read(true); const s = sig();
-    const doc = await buildW9(w, {png:s, date:fmtDate()}, pauth(), {dx:P.w9SigDx, dy:P.w9SigDy});
+    const signedAt = new Date(), w9Doc = P.docs.find(d=>d.type==='W9') || {};
+    const signerEmail = ((P.contacts||[])[0]||{}).email || P.email;
+    const unsignedHash = await sha256Hex(await (await buildW9(w, null, pauth(), {})).save());
+    const doc = await buildW9(w, {png:s, date:fmtDate(signedAt)}, pauth(), {dx:P.w9SigDx, dy:P.w9SigDy});
+    await addCertificate(doc, 'Certificate of Completion — IRS Form W-9', [
+      ['Document','IRS Form W-9 (Rev. March 2024) — Request for Taxpayer Identification Number and Certification'],
+      ['Requester','GOODPWR Solar, LLC'], ['Taxpayer (line 1)', w.name], ['Business name (line 2)', w.business||'-'],
+      ['TIN type', w.tinType+' ending in '+w.tin.slice(-4)],
+      ['—','Signer'],
+      ['Signed by', w.name], ['Contact email', signerEmail], ['Signature', 'Electronic signature on the "Sign Here" line, page 1'],
+      ['—','Events'],
+      ['Private link sent to', P.email + (P.invitedAt?'  ('+fmtStamp(P.invitedAt)+')':'')],
+      ['Certified under penalties of perjury & consented to e-sign', fmtStamp(certAt)], ['Signed', fmtStamp(signedAt)],
+      ['Device / browser', navigator.userAgent],
+      ['—','Integrity'],
+      ['SHA-256 of completed form before signing', unsignedHash]], {docId: w9Doc.docId});
+    await stampFooter(doc, w9Doc.docId||'-', 'IRS Form W-9');
+    finalizePdf(doc, 'IRS Form W-9 — '+w.name, w9Doc.docId);
     const bytes = await doc.save(); const hash = await sha256Hex(bytes);
-    const np = await api('partnerSubmitW9', Object.assign(pauth(), {pdfB64:bytesToB64(bytes), hash, certify:true, signerName:w.name, tinType:w.tinType, ua:navigator.userAgent}));
+    const np = await api('partnerSubmitW9', Object.assign(pauth(), {pdfB64:bytesToB64(bytes), hash, certify:true, signerName:w.name, signerEmail, certifiedAt:certAt, tinType:w.tinType, ua:navigator.userAgent}));
     downloadBytes(bytes, 'IRS Form W-9 - '+P.company+'.pdf');
     afterPartnerSubmit(np, 'W-9 submitted ✓ A copy was downloaded for your records.');
   });
@@ -1225,11 +1366,24 @@ async function countersignApp(){
     const now = new Date();
     const doc = await PDFLib.PDFDocument.load(src);
     await stampGoodPWR(doc, {png:pad.png(), name, date:fmtDate(now)});
-    await addCertificate(doc, 'Countersignature Certificate', [
+    await addCertificate(doc, 'Certificate of Completion', [
       ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Sales Partner', C.agreementName||C.company],
-      ['Partner-signed copy SHA-256', C.hash], ['Countersigned for GOODPWR Solar by', name+(title?', '+title:'')],
-      ['Countersign link sent to', C.countersignEmail], ['Consent to sign electronically', consentAt],
-      ['Countersigned', now.toString()+' | '+now.toISOString()], ['Device / browser', navigator.userAgent]]);
+      ['Markets', C.markets.join(', ')], ['Status','Completed — signed by both parties'],
+      ['—','Sales Partner'],
+      ['Invite / signing link sent to', (C.inviteTo||'-')+'  ('+fmtStamp(C.invitedAt)+')'],
+      ['First opened the portal', fmtStamp(C.openedAt)],
+      ['Signed by', (C.signerName||'')+(C.signerTitle?', '+C.signerTitle:'')+' — '+(C.signerEmail||'')],
+      ['Consented to sign electronically', fmtStamp(C.consentAt)], ['Signed (server time)', fmtStamp(C.signedAt)],
+      ['Device / browser', C.signerUA||'-'],
+      ['—','GOODPWR Solar'],
+      ['Countersign link sent to', C.countersignEmail],
+      ['Countersigned by', name+(title?', '+title:'')],
+      ['Consented to sign electronically', fmtStamp(consentAt)], ['Countersigned', fmtStamp(now)],
+      ['Device / browser', navigator.userAgent],
+      ['—','Integrity'],
+      ['SHA-256 of partner-signed copy', C.hash]], {docId: C.docId});
+    await stampFooter(doc, C.docId||'-', 'Sales Partner Agreement', doc.getPageCount()-1);
+    finalizePdf(doc, 'GOODPWR Solar Sales Partner Agreement — '+(C.agreementName||C.company)+' (Fully Executed)', C.docId);
     const bytes = await doc.save();
     await api('csSubmit', {cs:CSTOKEN, pdfB64:bytesToB64(bytes), signerName:name, signerTitle:title, consent:true, consentAt, ua:navigator.userAgent});
     downloadBytes(bytes, (C.agreementName||C.company)+' - Sales Partner Agreement (Fully Executed).pdf');
