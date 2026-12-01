@@ -536,7 +536,7 @@ function staffLogin(){
   $('#top').innerHTML='';
   $('#app').innerHTML = `<div class="login"><div class="card">
     <div class="center"><img src="${SQ_LOGO}" alt="Sales Squad Portal" style="width:170px;height:170px;border-radius:50%"></div>
-    <h1 class="center" style="margin-top:8px">Sales Squad Portal</h1><p class="muted center">Team sign-in — one time per device. We’ll email a code to your @getgoodpwr.com address.</p>
+    <h1 class="center" style="margin-top:8px">Sales Squad Portal</h1><p class="muted center">GoodPWR team only. We’ll email a code to your @getgoodpwr.com address — you stay signed in on this device for 30 days.</p>
     <div id="s1"><div class="field"><label class="req">Your name</label><input type="text" id="ln" autocomplete="name"></div>
       <div class="field"><label class="req">Work email</label><input type="email" id="le" placeholder="you@getgoodpwr.com" autocomplete="email"></div>
       <button class="primary" id="lb" style="width:100%;justify-content:center">Email me a code</button></div>
@@ -547,6 +547,7 @@ function staffLogin(){
   const last = store.get('spo_last') || {};
   $('#ln').value = last.name||''; $('#le').value = last.email||'';
   $('#lb').onclick = e => busy(e.currentTarget, async()=>{
+    $$('.invalid').forEach(x=>x.classList.remove('invalid'));
     const name=$('#ln').value.trim(), email=$('#le').value.trim().toLowerCase();
     if(!name){ $('#ln').classList.add('invalid'); throw new Error('Enter your name.'); }
     if(!/@getgoodpwr\.com$/.test(email)){ $('#le').classList.add('invalid'); throw new Error('Use your @getgoodpwr.com email.'); }
