@@ -357,8 +357,8 @@ async function buildAgreement(d, opt={}){
   const ink = rgb(.07,.13,.36);
   const put = putter(pages, font, ink);
   put(0, opt.effectiveDate||'', 496, 116, 9, 66);           // p1 Effective Date
-  put(0, d.company, 305, 166, 10, 150);                     // p1 Dealer name
-  put(6, d.company, 128, 631, 10, 420);                     // p7 Company Name
+  put(0, d.agreementName, 305, 166, 10, 150);               // p1 Dealer name (partner types it, with DBA)
+  put(6, d.agreementName, 128, 631, 10, 420);               // p7 Company Name
   STD.forEach((m,i)=>{ const v=d.markets.includes(m)&&d.redlines[m]; if(!v) return;
     const r=Math.floor(i/3), c=i%3; put(10, fmtRed(v), AG.cols[c]+5, (AG.stdRows[r]+AG.stdRows[r+1])/2+3.5, 9.5, AG.colW-8); });
   LR.forEach((m,i)=>{ const v=d.markets.includes(m)&&(d.lrRedlines||{})[m]; if(!v) return;
@@ -502,10 +502,12 @@ function sigPad(el){
    ========================================================================= */
 const PARAMS = new URLSearchParams(location.search);
 const PTOKEN = PARAMS.get('t');
+const CSTOKEN = PARAMS.get('cs');
 let STAFF = store.get('spo_staff');
 
 window.addEventListener('hashchange', route);
 function route(){
+  if(CSTOKEN) return countersignApp();
   if(PTOKEN) return partnerApp();
   if(!STAFF) return staffLogin();
   topbar();
@@ -620,7 +622,7 @@ async function editor(id){
     <h1>${id?'Edit '+esc(p.company):'New Sales Partner'}</h1>
     ${signed?`<div class="note red">The partner already signed this agreement. Changing the company name, markets, redlines or terms will ask them to <b>sign again</b>.</div>`:''}
     <div class="card"><h2>Sales Partner</h2>
-      <div class="row"><div class="field"><label class="req">Sales Partner name / Company name</label><input type="text" id="e_company" value="${esc(p.company)}"></div>
+      <div class="row"><div class="field"><label class="req">Name for your records</label><input type="text" id="e_company" value="${esc(p.company)}"><div class="small muted" style="margin-top:4px">Used for the Drive folder and your list only — not shown on the agreement. The partner types their company name (with DBA) when they sign.</div></div>
       <div class="field"><label>Contact person</label><input type="text" id="e_contact" value="${esc(p.contactName)}"></div></div>
       <div class="field"><label class="req">Email (the invite goes here)</label><input type="email" id="e_email" value="${esc(p.email)}"></div>
     </div>
@@ -722,6 +724,7 @@ function drawDetail(p){
       ${p.link?`<a class="btn" href="${esc(p.link)}" target="_blank">Open partner view ↗</a>`:''}
       ${['Submitted','Approved'].includes(p.status)?`<button id="d_wel">${p.welcomeSentAt?'Resend welcome email':'Send welcome email'}</button>`:''}
       ${p.folderUrl?`<a class="btn" href="${esc(p.folderUrl)}" target="_blank">Drive folder ↗</a>`:''}
+      ${(p.docs||[]).some(d=>d.type==='AGREEMENT'&&d.status!=='Not Started'&&d.status!=='Approved')?`<button id="d_cs">Resend countersign email</button>`:''}
       <span style="flex:1"></span>${p.isTest?`<button class="danger sm" id="d_deltest">Delete test</button>`:`<button class="danger sm" id="d_arch">Archive</button>`}
     </div>
     ${p.link?`<div class="card flat"><label>Partner’s private portal link</label><div class="copy"><input type="text" readonly value="${esc(p.link)}" id="lnk"><button id="cp">Copy</button></div>
@@ -736,7 +739,8 @@ function drawDetail(p){
       </div>
       <div style="flex:1;min-width:280px">
         <div class="card"><h3>Company profile</h3>
-          ${p.profileAt?`<div class="small"><b>${esc(p.company)}</b><br>${esc(p.address)}<br>${esc(p.phone)}</div>
+          ${p.agreementName?`<div class="small" style="margin-bottom:8px">Name on agreement: <b>${esc(p.agreementName)}</b></div>`:''}
+          ${p.profileAt?`<div class="small"><b>${esc(p.partnerCompany||p.company)}</b><br>${esc(p.address)}<br>${esc(p.phone)}</div>
           <div class="small" style="margin-top:8px">${(p.contacts||[]).map(c=>`${esc(c.name)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`).join('<br>')}</div>`
           :'<p class="small muted">Partner hasn’t filled in their profile yet.</p>'}</div>
         <div class="card"><h3>Markets & redlines</h3>
@@ -766,7 +770,7 @@ function drawDetail(p){
       ${d.status==='Not Started'?`<p class="small muted" style="margin:6px 0 0">Waiting on the partner.</p>`:''}
       ${d.reviewedBy&&d.status!=='Under Review'?`<div class="meta">Reviewed by ${esc(d.reviewedBy)} · ${fmtWhen(d.reviewedAt)}</div>`:''}
       ${canReview?`<div class="actions" style="margin-top:12px">
-        <button class="primary sm" data-act="approve">${d.type==='AGREEMENT'?'Countersign & approve':'Approve'}</button>
+        <button class="primary sm" data-act="approve">${d.type==='AGREEMENT'?'Countersign here':'Approve'}</button>
         <button class="sm" data-act="Need More Information">Need more info</button>
         <button class="sm danger" data-act="Rejected">Reject</button></div>`:''}
     </div>`;
@@ -796,6 +800,7 @@ function drawDetail(p){
     await renderPdf(bytes, $('#pv',mb));
   });
   if($('#d_wel')) $('#d_wel').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Send the welcome email to '+p.email+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
+  if($('#d_cs')) $('#d_cs').onclick = e => busy(e.currentTarget, async()=>{ const r = await api('resendCountersign', Object.assign({id:p.id}, auth())); toast('Countersign email sent to '+r.sentTo); partnerDetail(p.id); });
   if($('#d_deltest')) $('#d_deltest').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Delete this test partner, its records and its test Drive folder?')) return; await api('deleteTest', Object.assign({id:p.id}, auth())); toast('Test deleted'); location.hash='partners'; });
   if($('#d_arch')) $('#d_arch').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Archive '+p.company+'? Their portal link will stop working.')) return; await api('archivePartner', Object.assign({id:p.id}, auth())); toast('Archived'); location.hash='partners'; });
 }
@@ -856,6 +861,10 @@ async function settingsView(){
       ${inp('notifyEmail','Notify this inbox when a partner submits')}
       ${inp('portalUrl','Portal URL (GitHub Pages address of index.html)')}
     </div>
+    <div class="card"><h2>Countersigner</h2>
+      <p class="small muted">When a partner signs, this person gets an email with a private link to review the whole agreement (markets and redlines included) and countersign it. The partner then receives the fully signed copy.</p>
+      ${inp('countersignEmail','Countersigner email')}
+    </div>
     <div class="card"><h2>Partner documents folder</h2>
       <p class="small muted">Each partner gets a folder here, named after the company they enter on their profile.${s.partnerFolderName?` Current folder: <b>${esc(s.partnerFolderName)}</b>.`:' <span style="color:var(--red)">Can’t open this folder — share it (Editor) with '+esc(s.runningAs)+'.</span>'}</p>
       ${inp('partnerFolderId','Google Drive folder link or ID')}
@@ -882,7 +891,7 @@ async function settingsView(){
   $('#u_ag').onclick = upload('agreement','t_ag');
   $('#u_w9').onclick = upload('w9','t_w9');
   $('#p_ag').onclick = e => busy(e.currentTarget, async()=>{
-    const sample = {company:'Sample Solar Sales LLC', markets:ALL, redlines:Object.fromEntries(STD.map(m=>[m,'2.85'])), lrRedlines:Object.fromEntries(LR.map(m=>[m,'3.10'])),
+    const sample = {company:'Sample Solar Sales LLC', agreementName:'Sample Solar Sales LLC dba Sample Solar', markets:ALL, redlines:Object.fromEntries(STD.map(m=>[m,'2.85'])), lrRedlines:Object.fromEntries(LR.map(m=>[m,'3.10'])),
       exhibitC:'Sample Exhibit C additional terms. '.repeat(10), goodleap:'Sample GoodLeap additional terms. '.repeat(6)};
     const sig = sampleSig();
     const {doc} = await buildAgreement(sample, {auth:auth(), effectiveDate:fmtDate(), partnerSig:{png:sig,name:'Juan Dela Cruz',date:fmtDate()}, gp:{png:sig,name:STAFF.name,date:fmtDate()}});
@@ -1012,46 +1021,54 @@ function afterPartnerSubmit(np, msg){ P = np; toast(msg); const y=window.scrollY
 let LAST_SIG = null;
 function agreementStep(el){
   const c0 = (P.contacts||[])[0] || {name:P.contactName||'', email:P.email||''};
-  el.innerHTML = `<p class="muted" style="margin:6px 0 10px">Read the agreement, then sign below.</p>
-    <div class="actions" style="margin-bottom:10px"><button class="sm" id="agview">View agreement</button><button class="sm" id="agdl">Download</button></div>
-    <div class="pdfwrap hide" id="agpv"></div>
-    <div class="row" style="margin-top:12px"><div class="field"><label class="req">Signer first & last name</label><input type="text" id="sn" value="${esc(c0.name)}" autocomplete="name"></div>
+  el.innerHTML = `<p class="muted" style="margin:6px 0 10px">Type your company name exactly as it should appear on the agreement, review the full agreement with your markets and redlines, then sign.</p>
+    <div class="field"><label class="req">Company name for the agreement (include DBA)</label><input type="text" id="an" value="${esc(P.agreementName||P.company||'')}" placeholder="e.g. Sunshine Sales LLC dba Sunshine Solar"></div>
+    <div class="actions" style="margin-bottom:8px"><span class="small muted" style="flex:1">Your agreement — scroll to read every page</span><button class="sm" id="agdl">Download</button></div>
+    <div class="pdfwrap" id="agpv"></div>
+    <h3 style="margin-top:18px">Sign</h3>
+    <div class="row"><div class="field"><label class="req">Signer first & last name</label><input type="text" id="sn" value="${esc(c0.name)}" autocomplete="name"></div>
       <div class="field"><label>Title</label><input type="text" id="st" placeholder="e.g. Owner, CEO"></div></div>
     <div class="field"><label class="req">Signer email</label><input type="email" id="se" value="${esc(c0.email)}"></div>
     <label class="req">Signature</label><div id="spad"></div>
-    <div class="consent" style="margin-top:14px"><input type="checkbox" id="sc"><span>I agree to use electronic records and signatures. I have read the GOODPWR Solar Sales Partner Agreement, including Exhibits A–D, and I’m authorized to sign it for <b>${esc(P.company)}</b>. My electronic signature is legally binding, the same as a handwritten one.</span></div>
+    <p class="small muted" style="margin:8px 0 0">Today’s date (${fmtDate()}) is added automatically as the Effective Date and signature date.</p>
+    <div class="consent" style="margin-top:12px"><input type="checkbox" id="sc"><span>I agree to use electronic records and signatures. I have read the GOODPWR Solar Sales Partner Agreement, including Exhibits A–D and my markets and redlines, and I’m authorized to sign it for the company named above. My electronic signature is legally binding, the same as a handwritten one.</span></div>
     <div class="actions" style="margin-top:14px"><button class="primary" id="ssg">Sign agreement</button></div>`;
-  let consentAt = '', previewBytes = null;
+  let consentAt = '', previewBytes = null, previewFor = null, rt;
   $('#sc').onchange = e => { consentAt = e.target.checked ? new Date().toISOString() : ''; };
   const pad = sigPad($('#spad'));
-  const getPreview = async () => previewBytes || (previewBytes = await (await buildAgreement(P, {auth:pauth(), effectiveDate:fmtDate()})).doc.save());
-  $('#agview').onclick = e => busy(e.currentTarget, async()=>{
-    const pv = $('#agpv');
-    if(!pv.classList.contains('hide')){ pv.classList.add('hide'); e.currentTarget.textContent='View agreement'; return; }
-    pv.classList.remove('hide'); await renderPdf(await getPreview(), pv); e.currentTarget.textContent='Hide agreement';
-  });
+  const terms = () => Object.assign({}, P, {agreementName: $('#an').value.trim()});
+  const getPreview = async () => {
+    const key = $('#an').value.trim();
+    if(previewBytes && previewFor===key) return previewBytes;
+    previewBytes = await (await buildAgreement(terms(), {auth:pauth(), effectiveDate:fmtDate()})).doc.save(); previewFor = key;
+    return previewBytes;
+  };
+  const showPreview = async () => { try { await renderPdf(await getPreview(), $('#agpv')); } catch(e){ $('#agpv').innerHTML = `<div class="loading">${esc(e.message)}</div>`; } };
+  $('#an').addEventListener('input', ()=>{ clearTimeout(rt); rt = setTimeout(showPreview, 900); });
+  showPreview();
   $('#agdl').onclick = e => busy(e.currentTarget, async()=> downloadBytes(await getPreview(), 'GoodPWR Sales Partner Agreement.pdf'));
   $('#ssg').onclick = e => busy(e.currentTarget, async()=>{
-    $$('.invalid').forEach(x=>x.classList.remove('invalid'));
-    const name=$('#sn').value.trim(), title=$('#st').value.trim(), email=$('#se').value.trim();
+    $$('.invalid',el).forEach(x=>x.classList.remove('invalid'));
+    const agName=$('#an').value.trim(), name=$('#sn').value.trim(), title=$('#st').value.trim(), email=$('#se').value.trim();
+    if(!agName){ $('#an').classList.add('invalid'); $('#an').focus(); throw new Error('Enter your company name (with DBA) for the agreement.'); }
     if(name.split(/\s+/).length<2){ $('#sn').classList.add('invalid'); throw new Error('Enter the signer’s first and last name.'); }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#se').classList.add('invalid'); throw new Error('Enter the signer’s email.'); }
     if(pad.isEmpty()){ $('#spad .sig').classList.add('invalid'); throw new Error('Add your signature.'); }
     if(!$('#sc').checked){ $('#sc').closest('.consent').classList.add('invalid'); throw new Error('Please check the box to agree.'); }
     const png = pad.png(); LAST_SIG = png;
-    const date = fmtDate(), signedAt = new Date();
-    const unsignedHash = await sha256Hex(await (await buildAgreement(P, {auth:pauth(), effectiveDate:date})).doc.save());
-    const {doc} = await buildAgreement(P, {auth:pauth(), effectiveDate:date, partnerSig:{png, name, date}});
+    const date = fmtDate(), signedAt = new Date(), t = terms();
+    const unsignedHash = await sha256Hex(await (await buildAgreement(t, {auth:pauth(), effectiveDate:date})).doc.save());
+    const {doc} = await buildAgreement(t, {auth:pauth(), effectiveDate:date, partnerSig:{png, name, date}});
     await addCertificate(doc, 'Electronic Signature Certificate', [
       ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Agreement version','v'+P.termsVersion],
-      ['Sales Partner', P.company], ['Signer', name + (title?', '+title:'')], ['Signer email', email],
+      ['Sales Partner (as entered)', agName], ['Signer', name + (title?', '+title:'')], ['Signer email', email],
       ['Private signing link sent to', P.email],
       ['Consent to sign electronically', consentAt], ['Signed', signedAt.toString()+' | '+signedAt.toISOString()],
       ['Markets', P.markets.join(', ')], ['Device / browser', navigator.userAgent],
       ['Unsigned document SHA-256', unsignedHash]]);
     const bytes = await doc.save();
     const hash = await sha256Hex(bytes);
-    const np = await api('partnerSubmitAgreement', Object.assign(pauth(), {pdfB64:bytesToB64(bytes), hash, unsignedHash, signerName:name, signerTitle:title, signerEmail:email,
+    const np = await api('partnerSubmitAgreement', Object.assign(pauth(), {pdfB64:bytesToB64(bytes), hash, unsignedHash, agreementName:agName, signerName:name, signerTitle:title, signerEmail:email,
       consent:true, consentAt, signedAt:signedAt.toISOString(), ua:navigator.userAgent, termsVersion:P.termsVersion, effectiveDate:date}));
     downloadBytes(bytes, 'GoodPWR Sales Partner Agreement - Signed.pdf');
     afterPartnerSubmit(np, 'Agreement signed ✓ A copy was downloaded for your records.');
@@ -1162,6 +1179,61 @@ function bindLicense(el){
     }));
     const np = await api('partnerUploadLicense', Object.assign(pauth(), {market:el.dataset.m, files:out, notRequired:nr, explanation:ex}));
     afterPartnerSubmit(np, el.dataset.m+' license uploaded ✓');
+  });
+}
+
+/* =========================================================================
+   COUNTERSIGN PAGE (private link emailed to the countersigner)
+   ========================================================================= */
+async function countersignApp(){
+  $('#top').innerHTML = `<div class="top light"><div class="in">${gpBrand()}<span style="flex:1"></span><div class="who">Countersign</div></div></div>`;
+  $('#app').innerHTML = `<div class="wrap narrow"><div class="loading"><span class="spin"></span> Loading the signed agreement…</div></div>`;
+  let C;
+  try { C = await api('csLoad', {cs:CSTOKEN}); }
+  catch(e){ $('#app').innerHTML = `<div class="wrap narrow"><div class="card center"><h2>Countersign link</h2><p class="muted">${esc(e.message)}</p></div></div>`; return; }
+  const src = b64ToBytes(C.b64);
+  $('#app').innerHTML = `<div class="wrap narrow">
+    ${C.isTest?`<div class="note"><b>TEST RUN</b> — this countersign request is from a test.</div>`:''}
+    <div class="card"><h1 style="margin-bottom:4px">${esc(C.agreementName||C.company)}</h1>
+      <p class="muted" style="margin-top:0">Signed by ${esc(C.signerName||'')}${C.signerTitle?', '+esc(C.signerTitle):''} · ${fmtWhen(C.signedAt)}</p>
+      <table><thead><tr><th>Market</th><th>Standard Pay redline</th><th>LightReach Domestic Content</th></tr></thead><tbody>
+      ${C.markets.map(m=>`<tr><td><b>${m}</b> <span class="small muted">${STATE[m]||''}</span></td><td>${esc(fmtRed(C.redlines[m]))||'—'}</td><td>${esc(fmtRed(C.lrRedlines[m]))||'—'}</td></tr>`).join('')}
+      </tbody></table>
+      ${C.exhibitC?`<h3 style="margin-top:14px">Exhibit C — Additional terms</h3><p class="small" style="white-space:pre-wrap">${esc(C.exhibitC)}</p>`:''}
+      ${C.goodleap?`<h3 style="margin-top:14px">GoodLeap — Additional terms</h3><p class="small" style="white-space:pre-wrap">${esc(C.goodleap)}</p>`:''}
+    </div>
+    <div class="card"><div class="actions" style="margin-bottom:8px"><h2 style="flex:1;margin:0">Signed agreement</h2><button class="sm" id="csdl">Download</button></div>
+      <div class="pdfwrap" id="cspv"></div></div>
+    <div class="card"><h2>Countersign for GOODPWR Solar</h2>
+      <div class="row"><div class="field"><label class="req">Your first & last name</label><input type="text" id="cn" autocomplete="name"></div>
+        <div class="field"><label>Title</label><input type="text" id="ct"></div></div>
+      <label class="req">Signature</label><div id="cpad"></div>
+      <p class="small muted" style="margin:8px 0 0">Today’s date (${fmtDate()}) is added automatically on page 8.</p>
+      <div class="consent" style="margin-top:12px"><input type="checkbox" id="cc"><span>I reviewed the full agreement, including the markets and redlines, I’m authorized to sign for GOODPWR Solar, LLC, and I agree to sign electronically.</span></div>
+      <div class="actions" style="margin-top:14px"><button class="primary" id="csgo">Countersign agreement</button></div></div>
+  </div>`;
+  $('#csdl').onclick = () => downloadBytes(src, (C.agreementName||C.company)+' - Sales Partner Agreement (partner signed).pdf');
+  renderPdf(src, $('#cspv')).catch(e=>{ $('#cspv').innerHTML=`<div class="loading">${esc(e.message)}</div>`; });
+  const pad = sigPad($('#cpad'));
+  let consentAt=''; $('#cc').onchange = e => { consentAt = e.target.checked ? new Date().toISOString() : ''; };
+  $('#csgo').onclick = e => busy(e.currentTarget, async()=>{
+    $$('.invalid').forEach(x=>x.classList.remove('invalid'));
+    const name=$('#cn').value.trim(), title=$('#ct').value.trim();
+    if(name.split(/\s+/).length<2){ $('#cn').classList.add('invalid'); throw new Error('Enter your first and last name.'); }
+    if(pad.isEmpty()){ $('#cpad .sig').classList.add('invalid'); throw new Error('Add your signature.'); }
+    if(!$('#cc').checked){ $('#cc').closest('.consent').classList.add('invalid'); throw new Error('Please confirm the checkbox.'); }
+    const now = new Date();
+    const doc = await PDFLib.PDFDocument.load(src);
+    await stampGoodPWR(doc, {png:pad.png(), name, date:fmtDate(now)});
+    await addCertificate(doc, 'Countersignature Certificate', [
+      ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Sales Partner', C.agreementName||C.company],
+      ['Partner-signed copy SHA-256', C.hash], ['Countersigned for GOODPWR Solar by', name+(title?', '+title:'')],
+      ['Countersign link sent to', C.countersignEmail], ['Consent to sign electronically', consentAt],
+      ['Countersigned', now.toString()+' | '+now.toISOString()], ['Device / browser', navigator.userAgent]]);
+    const bytes = await doc.save();
+    await api('csSubmit', {cs:CSTOKEN, pdfB64:bytesToB64(bytes), signerName:name, signerTitle:title, consent:true, consentAt, ua:navigator.userAgent});
+    downloadBytes(bytes, (C.agreementName||C.company)+' - Sales Partner Agreement (Fully Executed).pdf');
+    $('#app').innerHTML = `<div class="wrap narrow"><div class="ok-banner"><b>Countersigned ✓</b> The fully executed agreement was saved to the partner’s Drive folder and emailed to the partner. A copy was downloaded for you.</div></div>`;
   });
 }
 
