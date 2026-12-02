@@ -203,11 +203,12 @@ const SQ_LOGO = 'data:image/webp;base64,UklGRq47AABXRUJQVlA4WAoAAAAQAAAA7wAA7wAA
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-const STD = ['AZ','CA','CO','CT','FL','GA','IL','IN','KY','MD','ME','MO','NH','NC','NY','OH','OR','PA','SC','TX','UT','VA'];
-const LR  = ['AZ','CA','CO','CT','FL','GA','IL','MD','ME','MO','NC','NH','NV','NY','OR','PA','SC','VA'];
+// NJ replaces KY in the Standard Pay table (approved by Sherry) — same cell, relabeled on the agreement
+const STD = ['AZ','CA','CO','CT','FL','GA','IL','IN','NJ','MD','ME','MO','NH','NC','NY','OH','OR','PA','SC','TX','UT','VA'];
+const LR  = ['AZ','CA','CO','CT','FL','GA','IL','MD','ME','MO','NC','NH','NV','NY','OR','PA','SC','VA','NJ'];   // NJ = extra row the portal adds
 const ALL = [...new Set(STD.concat(LR))].sort();
 const STATE = {AZ:'Arizona',CA:'California',CO:'Colorado',CT:'Connecticut',FL:'Florida',GA:'Georgia',IL:'Illinois',IN:'Indiana',
-  KY:'Kentucky',MD:'Maryland',ME:'Maine',MO:'Missouri',NC:'North Carolina',NH:'New Hampshire',NV:'Nevada',NY:'New York',
+  KY:'Kentucky',NJ:'New Jersey',MD:'Maryland',ME:'Maine',MO:'Missouri',NC:'North Carolina',NH:'New Hampshire',NV:'Nevada',NY:'New York',
   OH:'Ohio',OR:'Oregon',PA:'Pennsylvania',SC:'South Carolina',TX:'Texas',UT:'Utah',VA:'Virginia'};
 const GP_ADDRESS = 'GOODPWR Solar, LLC, 390 Interlocken Crescent, Ste 350, Broomfield, CO';
 
@@ -334,7 +335,7 @@ function downloadBytes(bytes, name){
 const AG = {
   cols:[114.5, 270.5, 426.5], colW:78,
   stdRows:[329.5,355.5,381.5,407.5,433.5,459.5,485.5,510.5,536.5],     // page 11 Standard Pay redline table
-  lrRows:[565.5,591.5,617.5,643.5,669.5,694.5,720.5],                   // page 11 LightReach Domestic Content table
+  lrRows:[565.5,591.5,617.5,643.5,669.5,694.5,720.5,746.5],             // page 11 LightReach Domestic Content table (+ NJ row the portal draws)
   exC:[{p:9,x:42,top:643.5,w:528,h:84},{p:10,x:42,top:36.5,w:528,h:84}], // Exhibit C box (page 10 → continues top of page 11)
   gl:[{p:11,x:42,top:69.5,w:528,h:70}]                                   // page 12 Additional Terms box (GoodLeap) — 2027 agreement
 };
@@ -408,6 +409,15 @@ async function buildAgreement(d, opt={}){
     const r=Math.floor(i/3), c=i%3; put(10, fmtRed(v), AG.cols[c]+5, (AG.stdRows[r]+AG.stdRows[r+1])/2+3.5, 9.5, AG.colW-8); });
   LR.forEach((m,i)=>{ const v=d.markets.includes(m)&&(d.lrRedlines||{})[m]; if(!v) return;
     const r=Math.floor(i/3), c=i%3; put(10, fmtRed(v), AG.cols[c]+5, (AG.lrRows[r]+AG.lrRows[r+1])/2+3.5, 9.5, AG.colW-8); });
+  // relabel the KY cell in the Standard Pay table as NJ (row 3, column 3)
+  { const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    pages[10].drawRectangle({x:353, y:792-403, width:19, height:13.5, color:rgb(1,1,1)});
+    pages[10].drawText('NJ', {x:354, y:792-399.4, size:11.5, font:bold, color:rgb(0,0,0)});
+    // add an NJ row under the LightReach Domestic Content table (same grid as the table above it)
+    const top = 720.5, bot = 746.5, k = rgb(0,0,0);
+    pages[10].drawRectangle({x:36, y:792-bot-0.5, width:468.5, height:1, color:k});
+    [36.5,114.5,192.5,270.5,348.5,426.5,504.5].forEach(x=> pages[10].drawRectangle({x:x-0.5, y:792-bot-0.5, width:1, height:bot-top+0.5, color:k}));
+    pages[10].drawText('NJ', {x:41.2, y:792-(top+18.2), size:11.5, font:bold, color:k}); }
   const fitC = drawBoxes(pages, font, d.exhibitC, AG.exC, ink);
   const fitG = drawBoxes(pages, font, d.goodleap, AG.gl, ink);
   if(opt.partnerSig){
@@ -790,7 +800,7 @@ function renderDash(list, fromCache){
 function greeting(){ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening'; }
 function greetEmoji(){ const h=new Date().getHours(); return h<12?'☀️':h<18?'🌸':'🌙'; }
 const MKT_CITY = {AZ:['Phoenix',33.45,-112.07],CA:['Los Angeles',34.05,-118.24],CO:['Denver',39.74,-104.99],CT:['Hartford',41.76,-72.67],
-  FL:['Orlando',28.54,-81.38],GA:['Atlanta',33.75,-84.39],IL:['Chicago',41.88,-87.63],IN:['Indianapolis',39.77,-86.16],KY:['Louisville',38.25,-85.76],
+  FL:['Orlando',28.54,-81.38],GA:['Atlanta',33.75,-84.39],IL:['Chicago',41.88,-87.63],IN:['Indianapolis',39.77,-86.16],KY:['Louisville',38.25,-85.76],NJ:['Newark',40.74,-74.17],
   MD:['Baltimore',39.29,-76.61],ME:['Portland',43.66,-70.26],MO:['St. Louis',38.63,-90.2],NC:['Charlotte',35.23,-80.84],NH:['Manchester',42.99,-71.46],
   NV:['Las Vegas',36.17,-115.14],NY:['New York',40.71,-74.01],OH:['Columbus',39.96,-83.0],OR:['Portland',45.52,-122.68],PA:['Philadelphia',39.95,-75.17],
   SC:['Columbia',34.0,-81.03],TX:['Houston',29.76,-95.37],UT:['Salt Lake City',40.76,-111.89],VA:['Richmond',37.54,-77.44]};
