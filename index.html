@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GoodPWR · Sales Partner Onboarding</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500;600;700&family=Jost:wght@300;400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500;600;700&family=Jost:wght@300;400;500;600&family=Caveat:wght@600&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
@@ -137,6 +137,51 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .loading{padding:40px;text-align:center;color:var(--muted)}
 .copy{display:flex;gap:6px}
 .copy input{font-size:13px}
+/* ===== Cute team theme (Sales Onboarding only — partner pages stay GoodPWR-professional) ===== */
+body.cute{--accent:#b46bd6;--accent2:#9a4fc0;--line:#efe3f3;--soft:#fbf6fd;--muted:#7d7387;--shadow:0 2px 4px rgba(180,107,214,.06),0 10px 30px rgba(180,107,214,.10);
+  background:linear-gradient(160deg,#fdf0f6 0%,#f4efff 45%,#eefaf6 100%) fixed;color:#3a3142}
+body.cute h1,body.cute h2,body.cute h3{font-family:Fredoka,Jost,sans-serif;font-weight:600;letter-spacing:0}
+body.cute .top{background:linear-gradient(90deg,#ffd6ea,#e8dcff 50%,#d4f3ea);color:#4a3458;box-shadow:0 2px 14px rgba(180,107,214,.15)}
+body.cute .brand{color:#5b3b70}
+body.cute .brand b{color:#c2549a}
+body.cute .brand img.sq{height:44px;width:44px;box-shadow:0 0 0 3px #fff}
+body.cute .nav a{color:#6b4d80;border-radius:99px}
+body.cute .nav a.on,body.cute .nav a:hover{background:rgba(255,255,255,.75);color:#4a3458}
+body.cute .who{color:#6b4d80}
+body.cute .card{border-radius:20px;border-color:#f1e4f6}
+body.cute .stat{border-radius:18px;border-color:#f1e4f6;background:rgba(255,255,255,.85);transition:transform .15s}
+body.cute .stat:hover{transform:translateY(-2px)}
+body.cute .stat .n{font-family:Fredoka,sans-serif}
+body.cute .stat .ico{font-size:22px;float:right}
+body.cute button,body.cute .btn{border-radius:99px;border-color:#e6d6ee}
+body.cute button.primary,body.cute .btn.primary{background:linear-gradient(90deg,#e57bb6,#b46bd6);border:none;color:#fff;box-shadow:0 4px 14px rgba(196,100,180,.3)}
+body.cute button.primary:hover{filter:brightness(1.05)}
+body.cute input:focus,body.cute select:focus,body.cute textarea:focus{outline:2px solid #ead2f5;border-color:#c792e0}
+body.cute .mbtn.on{background:linear-gradient(135deg,#e57bb6,#b46bd6);border-color:transparent}
+body.cute .chip.Invited,body.cute .chip.InProgress{background:#e3ecff;color:#4a63b8}
+body.cute .chip.Submitted,body.cute .chip.UnderReview{background:#fff1d6;color:#a06a00}
+body.cute .chip.Approved{background:#d9f5e8;color:#2f7a55}
+body.cute .chip.ActionNeeded,body.cute .chip.NeedMoreInformation{background:#ffe1ec;color:#b03a6b}
+body.cute .chip.Draft{background:#efe9f3;color:#7d7387}
+body.cute .mk{background:#f6ecfb;color:#7a4b95}
+body.cute .ok-banner{background:#e3f7ee;border-color:#bfe8d4;color:#2a5f45}
+body.cute .progress div{background:linear-gradient(90deg,#e57bb6,#b46bd6)}
+body.cute #toast div{background:#5b3b70;border-radius:99px}
+body.cute .modal{border-radius:22px}
+.hello{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.hello .big{font-family:Fredoka,sans-serif;font-size:28px;font-weight:600;color:#4a3458}
+.hello .sub{color:#7d7387;font-size:14px}
+.wx{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wxc{background:rgba(255,255,255,.9);border:1px solid #f1e4f6;border-radius:16px;padding:10px 12px;position:relative}
+.wxc .st{font-family:Fredoka,sans-serif;font-weight:600;font-size:16px;color:#4a3458}
+.wxc .city{font-size:11px;color:#9a8fa5}
+.wxc .ic{position:absolute;right:10px;top:8px;font-size:26px}
+.wxc .t{font-family:Fredoka,sans-serif;font-size:24px;font-weight:500;margin-top:2px}
+.wxc .d{font-size:12px;color:#6d6377;line-height:1.35}
+.wxc .tag{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+.tag.good{background:#d9f5e8;color:#2f7a55}.tag.rain{background:#e3ecff;color:#4a63b8}.tag.hot{background:#ffe6d6;color:#b0561d}.tag.cold{background:#e6f3ff;color:#2d6fa8}.tag.wind{background:#f1ecf7;color:#6b4d80}.tag.storm{background:#ffe1ec;color:#b03a6b}
+.confetti{position:fixed;top:-30px;font-size:22px;z-index:200;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 @media(max-width:640px){
   h1{font-size:24px}.card{padding:16px}.wrap{padding:16px 12px 60px}
   .hide-sm{display:none}
@@ -525,15 +570,16 @@ async function stampW9(doc, w, sig, offs){
 
 /* ==================== SIGNATURE PAD ==================== */
 function sigPad(el){
-  el.innerHTML = `<div class="sigtabs"><button type="button" class="sm on" data-m="draw">Draw</button><button type="button" class="sm" data-m="type">Type</button>
+  el.innerHTML = `<div class="sigtabs"><button type="button" class="sm on" data-m="type">Type</button><button type="button" class="sm" data-m="draw">Draw</button><button type="button" class="sm" data-m="upload">Upload</button>
     <span style="flex:1"></span><button type="button" class="sm link" data-clear>Clear</button></div>
     <div class="sig"><canvas></canvas><span class="x">✕</span><div class="line"></div></div>
-    <input type="text" class="sigtype hide" placeholder="Type your full name" style="margin-top:8px">`;
+    <input type="text" class="sigtype" placeholder="Type your full name" style="margin-top:8px">
+    <label class="drop sigup hide" style="margin-top:8px;padding:10px"><input type="file" accept="image/png,image/jpeg,image/webp" class="sigfile"><span class="sigfn">🖊️ Choose your saved signature image (PNG or JPG)</span></label>`;
   const cv = $('canvas',el), ctx = cv.getContext('2d'), ti = $('.sigtype',el);
-  let mode='draw', dirty=false, drawing=false, last=null;
+  let mode='type', dirty=false, drawing=false, last=null, linked=true;
   const dpr = Math.min(window.devicePixelRatio||1, 2);
   function size(){ const r=cv.getBoundingClientRect(); cv.width=Math.max(300,r.width)*dpr; cv.height=150*dpr; clear(); }
-  function clear(){ ctx.clearRect(0,0,cv.width,cv.height); dirty=false; if(mode==='type') typed(); }
+  function clear(){ ctx.clearRect(0,0,cv.width,cv.height); dirty=false; if(mode==='type') typed(); if(mode==='upload' && typeof drawUpload==='function') drawUpload(); }
   function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*dpr, y:(e.clientY-r.top)*dpr}; }
   function typed(){
     ctx.clearRect(0,0,cv.width,cv.height);
@@ -548,13 +594,37 @@ function sigPad(el){
     ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; dirty=true; });
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,()=>drawing=false));
   $$('[data-m]',el).forEach(b=>b.onclick=()=>{ mode=b.dataset.m; $$('[data-m]',el).forEach(x=>x.classList.toggle('on',x===b));
-    ti.classList.toggle('hide', mode!=='type'); clear(); if(mode==='type'){ document.fonts.load('600 40px Caveat').then(typed); ti.focus(); } });
-  ti.addEventListener('input', typed);
-  $('[data-clear]',el).onclick = ()=>{ ti.value=''; clear(); };
+    ti.classList.toggle('hide', mode!=='type'); up.classList.toggle('hide', mode!=='upload'); clear(); if(mode==='type'){ document.fonts.load('600 40px Caveat').then(typed); ti.focus(); } });
+  ti.addEventListener('input', ()=>{ linked=false; typed(); });
+  const up = $('.sigup',el), fi = $('.sigfile',el);
+  let upImg = null;
+  function drawUpload(){
+    ctx.clearRect(0,0,cv.width,cv.height); dirty=false; if(!upImg) return;
+    // fit inside the box, then make the white/light paper background transparent
+    const s = Math.min((cv.width-40*dpr)/upImg.width, (cv.height-50*dpr)/upImg.height);
+    const w = upImg.width*s, hh = upImg.height*s, x = 24*dpr, y = cv.height-36*dpr-hh;
+    ctx.drawImage(upImg, x, y, w, hh);
+    const id = ctx.getImageData(0,0,cv.width,cv.height), d = id.data;
+    for(let i=0;i<d.length;i+=4){ const lum=(d[i]+d[i+1]+d[i+2])/3; if(lum>215) d[i+3]=0; else if(lum>170) d[i+3]=Math.min(d[i+3], (215-lum)*5.6); }
+    ctx.putImageData(id,0,0); dirty = true;
+  }
+  fi.addEventListener('change', ()=>{
+    const f = fi.files[0]; if(!f) return;
+    if(f.size > 5*1024*1024){ toast('That image is larger than 5 MB.', true); return; }
+    const img = new Image(); const url = URL.createObjectURL(f);
+    img.onload = ()=>{ upImg = img; $('.sigfn',el).textContent = '🖊️ '+f.name; drawUpload(); URL.revokeObjectURL(url); };
+    img.onerror = ()=> toast('Couldn’t read that image. Use a PNG or JPG.', true);
+    img.src = url;
+  });
+  cv.style.cursor = 'default';
+  $$('[data-m]',el).forEach(b=>b.addEventListener('click',()=>{ cv.style.cursor = mode==='draw'?'crosshair':'default'; }));
+  document.fonts.load('600 40px Caveat').then(()=>{ if(mode==='type') typed(); });
+  $('[data-clear]',el).onclick = ()=>{ ti.value=''; upImg=null; fi.value=''; $('.sigfn',el).textContent='🖊️ Choose your saved signature image (PNG or JPG)'; clear(); };
   requestAnimationFrame(size);
   return {
     isEmpty: ()=>!dirty,
-    setName(n){ if(!ti.value) ti.value=n; },
+    // fills the typed signature from the name field until the person edits it themselves
+    setName(n){ if(linked || !ti.value){ ti.value = n||''; if(mode==='type') typed(); } },
     png(){
       const d = ctx.getImageData(0,0,cv.width,cv.height).data; let x0=cv.width,y0=cv.height,x1=0,y1=0;
       for(let y=0;y<cv.height;y++) for(let x=0;x<cv.width;x++) if(d[(y*cv.width+x)*4+3]>10){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
@@ -575,11 +645,18 @@ const CSTOKEN = PARAMS.get('cs');
 let STAFF = store.get('spo_staff');
 
 window.addEventListener('hashchange', route);
+function confetti(n=28){
+  const bits=['🎉','✨','💖','🌸','⭐','🌈','💜'];
+  for(let i=0;i<n;i++){ const s=document.createElement('div'); s.className='confetti'; s.textContent=bits[i%bits.length];
+    s.style.left=Math.random()*100+'vw'; s.style.animationDuration=(1.6+Math.random()*1.6)+'s'; s.style.animationDelay=(Math.random()*.4)+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(),3800); }
+}
 function setFavicon(src, title){
   let l = document.querySelector('link[rel=icon]'); if(!l){ l=document.createElement('link'); l.rel='icon'; document.head.appendChild(l); }
   l.href = src; if(title) document.title = title;
 }
 function route(){
+  document.body.classList.toggle('cute', !(CSTOKEN || PTOKEN));
   if(CSTOKEN || PTOKEN) setFavicon(GP_LOGO, 'GoodPWR · Sales Partner Onboarding');
   else setFavicon(SQ_LOGO, 'Sales Onboarding · GoodPWR');
   if(CSTOKEN) return countersignApp();
@@ -603,7 +680,7 @@ function topbar(){
   $('#top').innerHTML = `<div class="top"><div class="in">${brandHtml()}
     <nav class="nav"><a href="#partners" class="${on('partners')}">Sales Partners</a><a href="#new" class="${on('new')}">+ New Partner</a><a href="#verify" class="${on('verify')}">Verify a document</a><a href="#settings" class="${on('settings')}">Settings</a></nav>
     <div class="who"><span class="hide-sm">${esc(STAFF.name)}</span><button class="sm" id="logout">Sign out</button></div></div></div>`;
-  $('#logout').onclick = ()=>{ quiet(api('staffLogout', auth())); store.del('spo_staff'); STAFF=null; location.hash=''; route(); };
+  $('#logout').onclick = ()=>{ quiet(api('staffLogout', auth())); store.del('spo_staff'); store.del('spo_list'); STAFF=null; location.hash=''; route(); };
 }
 const auth = () => PTOKEN ? {t:PTOKEN} : {session: STAFF && STAFF.session};
 
@@ -644,10 +721,21 @@ function staffLogin(){
    STAFF: DASHBOARD
    ========================================================================= */
 let DASH_FILTER = 'all';
+// Shows the last saved list instantly, then refreshes it from the server in the background.
 async function dashboard(){
-  $('#app').innerHTML = `<div class="wrap"><div class="loading"><span class="spin"></span> Loading partners…</div></div>`;
+  const cached = store.get('spo_list');
+  if(cached && cached.list) renderDash(cached.list, true);
+  else $('#app').innerHTML = `<div class="wrap"><div class="loading"><span class="spin"></span> Loading partners…</div></div>`;
   let list;
-  try { list = await api('listPartners', auth()); } catch(e){ $('#app').innerHTML=`<div class="wrap"><div class="card">${esc(e.message)}</div></div>`; return; }
+  try { list = await api('listPartners', auth()); }
+  catch(e){ if(!cached) $('#app').innerHTML=`<div class="wrap"><div class="card">${esc(e.message)}</div></div>`; else toast(e.message, true); return; }
+  if(location.hash.replace(/^#/,'').split('/')[0] && !['partners',''].includes(location.hash.replace(/^#/,'').split('/')[0])) return; // user moved on
+  const changed = !cached || JSON.stringify(cached.list) !== JSON.stringify(list);
+  store.set('spo_list', {at:Date.now(), list});
+  if(changed) renderDash(list, false);
+}
+function renderDash(list, fromCache){
+  const keepQ = $('#q') ? $('#q').value : '';
   const groups = {
     all:['All', ()=>true],
     waiting:['Waiting on partner', p=>['Invited','In Progress','Action Needed'].includes(p.status)],
@@ -656,15 +744,26 @@ async function dashboard(){
     draft:['Drafts', p=>p.status==='Draft']
   };
   $('#app').innerHTML = `<div class="wrap">
+    <div class="hello"><div style="flex:1"><div class="big">${greeting()}, ${esc((STAFF.name||'').split(' ')[0])} ${greetEmoji()}</div>
+      <div class="sub">${new Date().toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'})} · ${list.filter(groups.review[1]).length ? list.filter(groups.review[1]).length+' partner(s) waiting for your review 👀' : 'Nothing waiting for review — yay! 🌷'}</div></div></div>
     <div class="actions" style="margin-bottom:14px"><h1 style="flex:1;margin:0">Sales Partners</h1><button id="runtest" title="Creates a sample partner and opens their portal. Emails only go to you.">🧪 Run a test</button><a class="btn primary" href="#new">+ New Sales Partner</a></div>
-    <div class="stats">${Object.entries(groups).map(([k,[l,f]])=>`<div class="stat ${DASH_FILTER===k?'on':''}" data-f="${k}"><div class="n">${list.filter(f).length}</div><div class="l">${l}</div></div>`).join('')}</div>
+    <div class="stats">${Object.entries(groups).map(([k,[l,f]])=>`<div class="stat ${DASH_FILTER===k?'on':''}" data-f="${k}"><span class="ico">${{all:'🌈',waiting:'⏳',review:'👀',done:'🎉',draft:'📝'}[k]}</span><div class="n">${list.filter(f).length}</div><div class="l">${l}</div></div>`).join('')}</div>
     <div class="card" style="padding:0">
       <div style="padding:14px 16px"><input type="text" id="q" placeholder="Search company, contact, email or market…"></div>
       <div style="overflow-x:auto"><table><thead><tr><th>Sales Partner</th><th class="hide-sm">Markets</th><th>Documents</th><th>Status</th><th class="hide-sm">Updated</th></tr></thead><tbody id="rows"></tbody></table></div>
-    </div></div>`;
+      <p class="small muted center" id="more" style="margin:10px 0 4px"></p>
+    </div>
+    <div class="card"><div class="actions" style="margin-bottom:10px"><h2 style="flex:1;margin:0">☀️ Market weather today</h2>
+      <label class="radio small" style="margin:0"><input type="checkbox" id="wxall"> Show all markets</label></div>
+      <p class="small muted" style="margin:-4px 0 12px">Today’s forecast for the main city in each market — handy for planning door-to-door days. Updates every 30 minutes.</p>
+      <div class="wx" id="wx"><div class="loading" style="grid-column:1/-1"><span class="spin"></span> Checking the skies…</div></div></div>
+    </div>`;
   const draw = () => {
     const q = $('#q').value.trim().toLowerCase();
-    const rows = list.filter(groups[DASH_FILTER][1]).filter(p=>!q || [p.company,p.contactName,p.email,p.markets.join(' ')].join(' ').toLowerCase().includes(q));
+    let rows = list.filter(groups[DASH_FILTER][1]).filter(p=>!q || [p.company,p.contactName,p.email,p.markets.join(' ')].join(' ').toLowerCase().includes(q));
+    const total = rows.length, recentOnly = DASH_FILTER==='all' && !q && total>3;
+    if(recentOnly) rows = rows.slice(0,3);   // list is already newest first
+    $('#more').innerHTML = recentOnly ? `Showing the 3 most recent of ${total}. Click a status above or search to see more ✨` : '';
     $('#rows').innerHTML = rows.length ? rows.map(p=>`<tr class="click" data-id="${esc(p.id)}">
       <td><b>${esc(p.company)}</b> ${p.isTest?'<span class="chip Test">TEST</span>':''}<div class="small muted">${esc(p.contactName||'')} ${p.contactName?'· ':''}${esc(p.email)}</div></td>
       <td class="hide-sm">${p.markets.map(m=>`<span class="mk">${m}</span>`).join('')}</td>
@@ -674,13 +773,56 @@ async function dashboard(){
     $$('#rows tr[data-id]').forEach(tr=>tr.onclick=()=>location.hash='partner/'+tr.dataset.id);
   };
   $$('.stat').forEach(s=>s.onclick=()=>{ DASH_FILTER=s.dataset.f; $$('.stat').forEach(x=>x.classList.toggle('on',x===s)); draw(); });
+  $('#q').value = keepQ;
   $('#q').oninput = draw; draw();
+  const activeMk = [...new Set(list.filter(p=>p.status!=='Draft').flatMap(p=>p.markets))].sort();
+  const drawWx = () => marketWeather($('#wx'), ($('#wxall').checked || !activeMk.length) ? ALL : activeMk);
+  $('#wxall').onchange = drawWx; drawWx();
   $('#runtest').onclick = e => busy(e.currentTarget, async()=>{
     const r = await api('createTest', auth());
     window.open(r.link, '_blank');
     toast('Test partner created — their portal opened in a new tab. Emails go only to you.');
     location.hash = 'partner/'+r.id;
   });
+}
+
+/* ---------- Greeting + market weather (free Open-Meteo forecast, no key needed) ---------- */
+function greeting(){ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening'; }
+function greetEmoji(){ const h=new Date().getHours(); return h<12?'☀️':h<18?'🌸':'🌙'; }
+const MKT_CITY = {AZ:['Phoenix',33.45,-112.07],CA:['Los Angeles',34.05,-118.24],CO:['Denver',39.74,-104.99],CT:['Hartford',41.76,-72.67],
+  FL:['Orlando',28.54,-81.38],GA:['Atlanta',33.75,-84.39],IL:['Chicago',41.88,-87.63],IN:['Indianapolis',39.77,-86.16],KY:['Louisville',38.25,-85.76],
+  MD:['Baltimore',39.29,-76.61],ME:['Portland',43.66,-70.26],MO:['St. Louis',38.63,-90.2],NC:['Charlotte',35.23,-80.84],NH:['Manchester',42.99,-71.46],
+  NV:['Las Vegas',36.17,-115.14],NY:['New York',40.71,-74.01],OH:['Columbus',39.96,-83.0],OR:['Portland',45.52,-122.68],PA:['Philadelphia',39.95,-75.17],
+  SC:['Columbia',34.0,-81.03],TX:['Houston',29.76,-95.37],UT:['Salt Lake City',40.76,-111.89],VA:['Richmond',37.54,-77.44]};
+function wxIcon(c){ return c===0?['☀️','Sunny']:c<=2?['🌤️','Partly cloudy']:c===3?['☁️','Cloudy']:c<=48?['🌫️','Foggy']:c<=57?['🌦️','Drizzle']:c<=67?['🌧️','Rain']:c<=77?['❄️','Snow']:c<=82?['🌧️','Showers']:c<=86?['🌨️','Snow showers']:['⛈️','Thunderstorms']; }
+function wxTag(w){
+  if(w.code>=95) return ['storm','⛈️ Storms — stay safe'];
+  if(w.rain>=60) return ['rain','☔ Rain likely'];
+  if(w.hi>=98) return ['hot','🥵 Very hot — hydrate'];
+  if(w.hi<35) return ['cold','🥶 Bundle up'];
+  if(w.wind>=25) return ['wind','💨 Windy'];
+  if(w.rain>=35) return ['rain','🌂 Maybe rain'];
+  return ['good','👍 Great knocking day'];
+}
+async function marketWeather(el, markets){
+  if(!markets.length){ el.innerHTML='<p class="muted small">No markets yet.</p>'; return; }
+  let data = null;
+  try { const c = JSON.parse(sessionStorage.getItem('spo_wx')||'null'); if(c && Date.now()-c.at < 30*60e3) data = c.data; } catch(e){}
+  if(!data){
+    const ks = Object.keys(MKT_CITY);
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude='+ks.map(k=>MKT_CITY[k][1]).join(',')+'&longitude='+ks.map(k=>MKT_CITY[k][2]).join(',')+
+      '&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=1';
+    try {
+      const arr = await (await fetch(url)).json();
+      data = {}; (Array.isArray(arr)?arr:[arr]).forEach((r,i)=>{ data[ks[i]] = {
+        t:Math.round(r.current.temperature_2m), code:r.current.weather_code, wind:Math.round(r.current.wind_speed_10m),
+        hi:Math.round(r.daily.temperature_2m_max[0]), lo:Math.round(r.daily.temperature_2m_min[0]), rain:r.daily.precipitation_probability_max[0]||0 }; });
+      try { sessionStorage.setItem('spo_wx', JSON.stringify({at:Date.now(), data})); } catch(e){}
+    } catch(e){ el.innerHTML = '<p class="muted small">Weather isn’t available right now. 🌥️</p>'; return; }
+  }
+  el.innerHTML = markets.filter(m=>data[m]).map(m=>{ const w=data[m], [ic,lbl]=wxIcon(w.code), [cls,tag]=wxTag(w);
+    return `<div class="wxc"><span class="ic">${ic}</span><div class="st">${m}</div><div class="city">${esc(MKT_CITY[m][0])}</div>
+      <div class="t">${w.t}°F</div><div class="d">${lbl}<br>High ${w.hi}° · Low ${w.lo}°<br>☔ ${w.rain}% · 💨 ${w.wind} mph</div><span class="tag ${cls}">${tag}</span></div>`; }).join('');
 }
 
 /* =========================================================================
@@ -705,7 +847,10 @@ async function editor(id){
     <div class="card"><h2>Sales Partner Agreement</h2>
       <h3 style="margin-top:6px">Markets</h3><p class="small muted">Click every market this partner will sell in. They’ll only see these markets and their redlines.</p>
       <div class="mgrid">${ALL.map(m=>`<button type="button" class="mbtn ${sel.has(m)?'on':''}" data-m="${m}" title="${STATE[m]}">${m}</button>`).join('')}</div>
+      <h3 style="margin-top:20px">Pricing Schedule B — Standard Pay Redlines <span class="small muted" style="font-family:Jost">(page 11)</span></h3>
       <div id="redwrap"></div>
+      <h3 style="margin-top:22px">LightReach Domestic Content Redline <span class="small muted" style="font-family:Jost">(page 11 — optional, only for partners selling LightReach)</span></h3>
+      <div id="lrwrap"></div>
       <h3 style="margin-top:22px">Exhibit C — Additional Terms/Conditions <span class="small muted" style="font-family:Jost">(page 10 box, continues on page 11)</span></h3>
       <textarea id="e_exc" placeholder="Leave blank if none">${esc(p.exhibitC)}</textarea><div class="fit" id="fit_exc"></div>
       <h3 style="margin-top:18px">GoodLeap — Additional Terms/Conditions <span class="small muted" style="font-family:Jost">(page 12 box)</span></h3>
@@ -718,13 +863,21 @@ async function editor(id){
   const red = Object.assign({}, p.redlines), lr = Object.assign({}, p.lrRedlines);
   function drawRed(){
     const ms = ALL.filter(m=>sel.has(m));
-    $('#redwrap').innerHTML = !ms.length ? `<p class="muted small">No markets selected yet.</p>` :
-      `<table class="redtbl"><thead><tr><th>Market</th><th>Standard Pay redline ($/W)</th><th>LightReach Domestic Content redline ($/W)</th></tr></thead><tbody>
-      ${ms.map(m=>`<tr><td><b>${m}</b> <span class="small muted">${STATE[m]}</span></td>
-        <td>${STD.includes(m)?`<input type="text" data-red="${m}" value="${esc(red[m]||'')}" placeholder="e.g. 2.85">`:'<span class="small muted">Not in Standard table</span>'}</td>
-        <td>${LR.includes(m)?`<input type="text" data-lr="${m}" value="${esc(lr[m]||'')}" placeholder="optional">`:'<span class="small muted">Not offered</span>'}</td></tr>`).join('')}</tbody></table>`;
+    const std = ms.filter(m=>STD.includes(m)), lrm = ms.filter(m=>LR.includes(m));
+    $('#redwrap').innerHTML = !ms.length ? `<p class="muted small">No markets selected yet.</p>` : !std.length ? `<p class="muted small">None of the selected markets are in the Standard Pay table.</p>` :
+      `<table class="redtbl"><thead><tr><th>Market</th><th>Standard Pay redline ($/W)</th></tr></thead><tbody>
+      ${std.map(m=>`<tr><td><b>${m}</b> <span class="small muted">${STATE[m]}</span></td>
+        <td><input type="text" data-red="${m}" value="${esc(red[m]||'')}" placeholder="e.g. 2.85"></td></tr>`).join('')}</tbody></table>`;
+    $('#lrwrap').innerHTML = !ms.length ? `<p class="muted small">Select markets above. LightReach markets: ${LR.join(', ')}.</p>` :
+      !lrm.length ? `<p class="muted small">None of the selected markets are in the LightReach table (${LR.join(', ')}).</p>` :
+      `<div class="actions" style="margin-bottom:8px"><span class="small muted" style="flex:1">Leave blank if this partner doesn’t sell LightReach.</span>
+         <input type="text" id="lr_all" placeholder="Same for all" style="width:130px"><button type="button" class="sm" id="lr_apply">Apply to all</button></div>
+      <table class="redtbl"><thead><tr><th>Market</th><th>LightReach Domestic Content redline ($/W)</th></tr></thead><tbody>
+      ${lrm.map(m=>`<tr><td><b>${m}</b> <span class="small muted">${STATE[m]}</span>${STD.includes(m)?'':' <span class="small muted">(LightReach only)</span>'}</td>
+        <td><input type="text" data-lr="${m}" value="${esc(lr[m]||'')}" placeholder="${STD.includes(m)?'optional':'required for '+m}"></td></tr>`).join('')}</tbody></table>`;
     $$('[data-red]').forEach(i=>i.oninput=()=>{ red[i.dataset.red]=i.value; i.classList.remove('invalid'); });
     $$('[data-lr]').forEach(i=>i.oninput=()=>{ lr[i.dataset.lr]=i.value; i.classList.remove('invalid'); });
+    if($('#lr_apply')) $('#lr_apply').onclick = ()=>{ const v=$('#lr_all').value.trim(); if(!v) return; $$('[data-lr]').forEach(i=>{ i.value=v; lr[i.dataset.lr]=v; i.classList.remove('invalid'); }); };
   }
   $$('.mbtn').forEach(b=>b.onclick=()=>{ const m=b.dataset.m; sel.has(m)?sel.delete(m):sel.add(m); b.classList.toggle('on'); drawRed(); });
   drawRed();
@@ -769,7 +922,7 @@ async function editor(id){
   const save = async (send) => {
     const d = collect(); if(id) d.id = id;
     const r = await api('savePartner', Object.assign(d, auth()));
-    if(send){ await api('sendInvite', Object.assign({id:r.id}, auth())); toast('Saved and sent to '+d.email); }
+    if(send){ await api('sendInvite', Object.assign({id:r.id}, auth())); toast('Saved and sent to '+d.email+' 💌'); confetti(); }
     else toast('Saved');
     location.hash = 'partner/'+r.id;
   };
@@ -796,6 +949,7 @@ function drawDetail(p){
     <div class="actions" style="margin-bottom:18px">
       <a class="btn" href="#edit/${esc(p.id)}">Edit details & terms</a>
       <button id="d_send" class="${p.status==='Draft'?'primary':''}">${p.status==='Draft'?'Send to partner':'Resend invite email'}</button>
+      ${p.link && !['Submitted','Approved'].includes(p.status)?`<button id="d_fu">📨 Send follow-up</button>`:''}
       <button id="d_prev">Preview agreement</button>
       ${p.link?`<a class="btn" href="${esc(p.link)}" target="_blank">Open partner view ↗</a>`:''}
       ${['Submitted','Approved'].includes(p.status)?`<button id="d_wel">${p.welcomeSentAt?'Resend welcome email':'Send welcome email'}</button>`:''}
@@ -856,7 +1010,7 @@ function drawDetail(p){
     const d = p.docs.find(x=>x.docId===b.closest('[data-doc]').dataset.doc);
     const act = b.dataset.act;
     if(act==='approve' && d.type==='AGREEMENT') return countersignModal(p, d);
-    if(act==='approve') return busy(b, async()=>{ const np = await api('reviewDoc', Object.assign({docId:d.docId, status:'Approved', id:p.id}, auth())); toast(d.label+' approved'); drawDetail(np); });
+    if(act==='approve') return busy(b, async()=>{ const np = await api('reviewDoc', Object.assign({docId:d.docId, status:'Approved', id:p.id}, auth())); toast(d.label+' approved ✨'); confetti(18); drawDetail(np); });
     const mb = modal(`${act==='Rejected'?'Reject':'Need more information'} — ${d.label}`,
       `<p class="small muted">The partner gets an email with this note and can fix it in their portal.</p>
        <textarea id="rn" placeholder="What should the partner fix or send?"></textarea>
@@ -876,6 +1030,21 @@ function drawDetail(p){
     await renderPdf(bytes, $('#pv',mb));
   });
   if($('#d_wel')) $('#d_wel').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Send the welcome email to '+p.email+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
+  if($('#d_fu')) $('#d_fu').onclick = e => busy(e.currentTarget, async()=>{
+    const pv = await api('followUpPreview', Object.assign({id:p.id}, auth()));
+    const last = (p.audit||[]).find(a=>a.event==='Follow-up email sent');
+    const mb = modal('Send follow-up — '+(p.partnerCompany||p.company), pv.items.length ? `
+      <p class="small muted" style="margin-top:0">To <b>${esc(pv.to)}</b>${pv.cc.length?' · cc '+esc(pv.cc.join(', ')):''}${last?` · last follow-up ${fmtWhen(last.ts)}`:''}</p>
+      <label>Still to do (added to the email automatically)</label>
+      <ul style="margin:4px 0 14px">${pv.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
+      <div class="field"><label>Personal note (optional)</label><textarea id="fu_note" placeholder="Leave blank for the standard friendly reminder"></textarea></div>
+      <div class="actions" style="justify-content:flex-end"><button class="primary" id="fu_send">Send follow-up</button></div>`
+      : `<p>This partner has already completed everything — nothing to follow up on.</p>`);
+    if($('#fu_send',mb)) $('#fu_send',mb).onclick = ev => busy(ev.currentTarget, async()=>{
+      const r = await api('sendFollowUp', Object.assign({id:p.id, note:$('#fu_note',mb).value}, auth()));
+      closeModal(); toast('Follow-up sent to '+r.sentTo); partnerDetail(p.id);
+    });
+  });
   if($('#d_cs')) $('#d_cs').onclick = e => busy(e.currentTarget, async()=>{ const r = await api('resendCountersign', Object.assign({id:p.id}, auth())); toast('Countersign email sent to '+r.sentTo); partnerDetail(p.id); });
   if($('#d_deltest')) $('#d_deltest').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Delete this test partner, its records and its test Drive folder?')) return; await api('deleteTest', Object.assign({id:p.id}, auth())); toast('Test deleted'); location.hash='partners'; });
   if($('#d_arch')) $('#d_arch').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Archive '+p.company+'? Their portal link will stop working.')) return; await api('archivePartner', Object.assign({id:p.id}, auth())); toast('Archived'); location.hash='partners'; });
@@ -890,6 +1059,7 @@ function countersignModal(p, d){
     <div class="consent" style="margin-top:12px"><input type="checkbox" id="cc"><span>I’m authorized to sign for GOODPWR Solar, LLC and I reviewed this partner’s signed agreement.</span></div>
     <div class="actions" style="margin-top:14px;justify-content:flex-end"><button class="primary" id="cs">Countersign & approve</button></div>`);
   const pad = sigPad($('#cpad',mb)); pad.setName(STAFF.name);
+  $('#cn',mb).addEventListener('input', ()=>pad.setName($('#cn',mb).value.trim()));
   $('#cs',mb).onclick = e => busy(e.currentTarget, async()=>{
     const name=$('#cn',mb).value.trim();
     if(name.split(/\s+/).length<2){ $('#cn',mb).classList.add('invalid'); throw new Error('Enter your first and last name.'); }
@@ -906,6 +1076,7 @@ function countersignModal(p, d){
       ['Markets', p.markets.join(', ')], ['Status','Completed — signed by both parties'],
       ['—','Sales Partner'],
       ['Invite / signing link sent to', p.email+'  ('+fmtStamp(p.invitedAt)+')'], ['First opened the portal', fmtStamp(p.openedAt)],
+      ['Accepted Electronic Record & Signature Disclosure', fmtStamp(p.esignConsentAt)],
       ['Signed by', (m.signerName||'')+(m.signerTitle?', '+m.signerTitle:'')+' — '+(m.signerEmail||'')],
       ['Consented to sign electronically', fmtStamp(m.consentAt)], ['Signed (server time)', fmtStamp(m.signedAtServer)],
       ['Device / browser', m.userAgent||'-'],
@@ -918,7 +1089,7 @@ function countersignModal(p, d){
     finalizePdf(doc, 'GOODPWR Solar Sales Partner Agreement — '+(p.agreementName||p.company)+' (Fully Executed)', d.docId);
     const bytes = await doc.save();
     const np = await api('countersign', Object.assign({docId:d.docId, pdfB64:bytesToB64(bytes), signerName:name}, auth()));
-    closeModal(); toast('Agreement countersigned and approved'); drawDetail(np);
+    closeModal(); toast('Agreement countersigned and approved 🎉'); confetti(); drawDetail(np);
   });
 }
 
@@ -1042,7 +1213,31 @@ async function partnerApp(){
   quiet(template('agreement', pauth())); quiet(template('w9', pauth()));   // preload while they fill the profile
   try { P = await api('partnerLoad', Object.assign(pauth(), {ua:navigator.userAgent})); }
   catch(e){ $('#app').innerHTML = `<div class="wrap narrow"><div class="card center"><h2>We couldn’t open this link</h2><p class="muted">${esc(e.message)}</p></div></div>`; return; }
+  if(!P.esignConsentAt) return partnerConsent();
   P.profileAt ? partnerDocs() : partnerProfile();
+}
+
+/* ---------- Electronic Record & Signature Disclosure (accepted once, before anything else) ---------- */
+function partnerConsent(){
+  $('#app').innerHTML = `<div class="wrap narrow">${testBanner()}
+    <div class="card"><h1>Electronic Record and Signature Disclosure</h1>
+      <p class="muted" style="margin-top:0">Please read this before you start. GOODPWR Solar, LLC (“GoodPWR”) would like to give you your onboarding documents and collect your signatures electronically.</p>
+      <div style="max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--soft);font-size:14px">
+        <p><b>Using electronic records and signatures.</b> By agreeing below, you consent to receive, review and sign your Sales Partner Agreement, IRS Form W-9 and related onboarding documents electronically through this portal, and you agree that your electronic signature has the same legal effect as a handwritten signature under the U.S. Electronic Signatures in Global and National Commerce Act (ESIGN) and the Uniform Electronic Transactions Act (UETA).</p>
+        <p><b>Paper copies.</b> You can ask for a paper copy of any document at no charge by replying to your invite email or writing to <b>sales@getgoodpwr.com</b>.</p>
+        <p><b>Withdrawing consent.</b> You can withdraw your consent to do business electronically at any time before you sign by contacting sales@getgoodpwr.com. Withdrawing doesn’t affect documents you already signed electronically.</p>
+        <p><b>What you need.</b> A current web browser (Chrome, Edge, Safari or Firefox), a working email address, and a PDF reader to open your copies. You’ll be able to download every document you sign.</p>
+        <p><b>Keeping your email current.</b> We send documents and notices to the email address on your invite. Tell us at sales@getgoodpwr.com if it changes.</p>
+        <p style="margin-bottom:0"><b>Record of signing.</b> When you sign, the portal records your name, the email address used, the date and time, your browser/device, and a digital fingerprint (SHA-256) of each document. This record is attached to each signed document as a Certificate of Completion.</p>
+      </div>
+      <div class="consent" style="margin-top:14px"><input type="checkbox" id="ec"><span>I have read the Electronic Record and Signature Disclosure, I can access and keep electronic records, and <b>I agree to use electronic records and signatures</b> for my GoodPWR onboarding.</span></div>
+      <div class="actions" style="margin-top:14px;justify-content:flex-end"><button class="primary" id="ego">Agree & continue →</button></div>
+    </div></div>`;
+  $('#ego').onclick = e => busy(e.currentTarget, async()=>{
+    if(!$('#ec').checked){ $('#ec').closest('.consent').classList.add('invalid'); throw new Error('Please check the box to agree.'); }
+    P = await api('partnerConsent', Object.assign(pauth(), {agree:true, ua:navigator.userAgent}));
+    window.scrollTo(0,0); P.profileAt ? partnerDocs() : partnerProfile();
+  });
 }
 function testBanner(){ return P && P.isTest ? `<div class="note" style="margin-bottom:14px"><b>TEST RUN</b> — emails from this test only go to the staff member who created it.</div>` : ''; }
 
@@ -1151,6 +1346,7 @@ function agreementStep(el){
   let consentAt = '', previewBytes = null, previewFor = null, rt;
   $('#sc').onchange = e => { consentAt = e.target.checked ? new Date().toISOString() : ''; };
   const pad = sigPad($('#spad'));
+  pad.setName($('#sn').value.trim()); $('#sn').addEventListener('input', ()=>pad.setName($('#sn').value.trim()));
   const terms = () => Object.assign({}, P, {agreementName: $('#an').value.trim()});
   const getPreview = async () => {
     const key = $('#an').value.trim();
@@ -1179,10 +1375,11 @@ function agreementStep(el){
       ['Document','GOODPWR Solar Sales Partner Agreement (2026), version '+P.termsVersion],
       ['Sales Partner (as entered)', agName], ['Markets', P.markets.join(', ')],
       ['—','Signer'],
-      ['Name', name + (title?', '+title:'')], ['Email', email], ['Signature', 'Drawn/typed electronic signature on page 7'],
+      ['Name', name + (title?', '+title:'')], ['Email', email], ['Signature', 'Electronic signature (typed, drawn or uploaded by the signer) on page 7'],
       ['—','Events'],
       ['Private signing link sent to', P.email + (P.invitedAt?'  ('+fmtStamp(P.invitedAt)+')':'')],
-      ['Consented to sign electronically', fmtStamp(consentAt)], ['Signed', fmtStamp(signedAt)],
+      ['Accepted Electronic Record & Signature Disclosure', fmtStamp(P.esignConsentAt)],
+      ['Agreed to sign this agreement electronically', fmtStamp(consentAt)], ['Signed', fmtStamp(signedAt)],
       ['Device / browser', navigator.userAgent],
       ['—','Integrity'],
       ['SHA-256 of agreement before signing', unsignedHash],
@@ -1227,6 +1424,7 @@ function w9Step(el){
   const parts = String(P.address||'').split(',');
   if(parts.length>=2){ $('#w_addr').value = parts[0].trim(); $('#w_city').value = parts.slice(1).join(',').trim(); } else $('#w_addr').value = P.address||'';
   const pad = sigPad($('#wpad'));
+  $('#w_name').addEventListener('input', ()=>pad.setName($('#w_name').value.trim()));
   let useLast = false, certAt = '';
   $('#w_cert').onchange = e => { certAt = e.target.checked ? new Date().toISOString() : ''; };
   if(LAST_SIG) $('#w_samep').classList.remove('hide');
@@ -1278,6 +1476,7 @@ function w9Step(el){
       ['Signed by', w.name], ['Contact email', signerEmail], ['Signature', 'Electronic signature on the "Sign Here" line, page 1'],
       ['—','Events'],
       ['Private link sent to', P.email + (P.invitedAt?'  ('+fmtStamp(P.invitedAt)+')':'')],
+      ['Accepted Electronic Record & Signature Disclosure', fmtStamp(P.esignConsentAt)],
       ['Certified under penalties of perjury & consented to e-sign', fmtStamp(certAt)], ['Signed', fmtStamp(signedAt)],
       ['Device / browser', navigator.userAgent],
       ['—','Integrity'],
@@ -1356,6 +1555,7 @@ async function countersignApp(){
   $('#csdl').onclick = () => downloadBytes(src, (C.agreementName||C.company)+' - Sales Partner Agreement (partner signed).pdf');
   renderPdf(src, $('#cspv')).catch(e=>{ $('#cspv').innerHTML=`<div class="loading">${esc(e.message)}</div>`; });
   const pad = sigPad($('#cpad'));
+  $('#cn').addEventListener('input', ()=>pad.setName($('#cn').value.trim()));
   let consentAt=''; $('#cc').onchange = e => { consentAt = e.target.checked ? new Date().toISOString() : ''; };
   $('#csgo').onclick = e => busy(e.currentTarget, async()=>{
     $$('.invalid').forEach(x=>x.classList.remove('invalid'));
@@ -1372,6 +1572,7 @@ async function countersignApp(){
       ['—','Sales Partner'],
       ['Invite / signing link sent to', (C.inviteTo||'-')+'  ('+fmtStamp(C.invitedAt)+')'],
       ['First opened the portal', fmtStamp(C.openedAt)],
+      ['Accepted Electronic Record & Signature Disclosure', fmtStamp(C.esignConsentAt)],
       ['Signed by', (C.signerName||'')+(C.signerTitle?', '+C.signerTitle:'')+' — '+(C.signerEmail||'')],
       ['Consented to sign electronically', fmtStamp(C.consentAt)], ['Signed (server time)', fmtStamp(C.signedAt)],
       ['Device / browser', C.signerUA||'-'],
