@@ -330,13 +330,13 @@ function downloadBytes(bytes, name){
 }
 
 /* ==================== PDF: SALES PARTNER AGREEMENT ==================== */
-// Positions measured from the 2026 GPS Sales Partner Agreement (13 pages, 612x792 pt). "top" = distance from top of page.
+// Positions measured from the 2027 GPS Sales Partner Agreement (14 pages, 612x792 pt). "top" = distance from top of page.
 const AG = {
   cols:[114.5, 270.5, 426.5], colW:78,
   stdRows:[329.5,355.5,381.5,407.5,433.5,459.5,485.5,510.5,536.5],     // page 11 Standard Pay redline table
   lrRows:[565.5,591.5,617.5,643.5,669.5,694.5,720.5],                   // page 11 LightReach Domestic Content table
   exC:[{p:9,x:42,top:643.5,w:528,h:84},{p:10,x:42,top:36.5,w:528,h:84}], // Exhibit C box (page 10 → continues top of page 11)
-  gl:[{p:11,x:42,top:69.5,w:528,h:85}]                                   // page 12 Additional Terms box (GoodLeap)
+  gl:[{p:11,x:42,top:69.5,w:528,h:70}]                                   // page 12 Additional Terms box (GoodLeap) — 2027 agreement
 };
 const fmtRed = v => { v=String(v||'').trim(); if(!v) return ''; return /^\d*\.?\d+$/.test(v) ? '$'+Number(v).toFixed(2) : v; };
 
@@ -397,7 +397,7 @@ async function buildAgreement(d, opt={}){
   const {PDFDocument, StandardFonts, rgb} = PDFLib;
   const doc = await PDFDocument.load(await template('agreement', opt.auth));
   const pages = doc.getPages();
-  if(pages.length < 12) throw new Error('The agreement template must be the 13-page 2026 Sales Partner Agreement.');
+  if(pages.length < 12) throw new Error('The agreement template must be the 2027 Sales Partner Agreement.');
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const ink = rgb(.07,.13,.36);
   const put = putter(pages, font, ink);
@@ -830,7 +830,7 @@ async function marketWeather(el, markets){
    ========================================================================= */
 async function editor(id){
   $('#app').innerHTML = `<div class="wrap narrow"><div class="loading"><span class="spin"></span></div></div>`;
-  let p = {company:'',contactName:'',email:'',markets:[],redlines:{},lrRedlines:{},exhibitC:'',goodleap:'',status:'Draft'};
+  let p = {company:'',contactName:'',email:'',markets:[],redlines:{},lrRedlines:{},exhibitC:'',goodleap:'',status:'Draft',requests:{agreement:true,w9:true,licenses:true}};
   if(id){ try{ p = await api('getPartner', Object.assign({id}, auth())); }catch(e){ $('#app').innerHTML=`<div class="wrap"><div class="card">${esc(e.message)}</div></div>`; return; } }
   const sel = new Set(p.markets);
   const ag = (p.docs||[]).find(d=>d.type==='AGREEMENT');
@@ -843,10 +843,28 @@ async function editor(id){
       <div class="row"><div class="field"><label class="req">Name for your records</label><input type="text" id="e_company" value="${esc(p.company)}"><div class="small muted" style="margin-top:4px">Used for the Drive folder and your list only — not shown on the agreement. The partner types their company name (with DBA) when they sign.</div></div>
       <div class="field"><label>Contact person</label><input type="text" id="e_contact" value="${esc(p.contactName)}"></div></div>
       <div class="field"><label class="req">Email (the invite goes here)</label><input type="email" id="e_email" value="${esc(p.email)}"></div>
+      <h3 style="margin-top:8px">📁 Drive folder</h3>
+      ${p.folderId?`<p class="small" style="margin:0 0 6px">Current folder: <a href="${esc(p.folderUrl)}" target="_blank">${esc(p.folderName||'Open folder')} ↗</a></p>`:''}
+      <label class="radio"><input type="radio" name="fmode" value="${p.folderId?'keep':'new'}" checked> ${p.folderId?'Keep the current folder':'Create a new folder named after this partner (when the invite is sent)'}</label>
+      ${p.folderId&&!p.folderOwned?`<label class="radio"><input type="radio" name="fmode" value="new"> Create a new folder instead</label>`:''}
+      <label class="radio"><input type="radio" name="fmode" value="existing"> ${p.folderId?'Use a different existing folder':'Use an existing folder (already in the Sales Partner Drive)'}</label>
+      <div id="fpick" class="hide" style="margin:6px 0 0 26px">
+        <input type="text" id="fsearch" placeholder="Search folders in the Sales Partner Drive…">
+        <div id="flist" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#fff"></div>
+        <div class="field" style="margin-top:8px"><label>…or paste a folder link</label><input type="text" id="flink" placeholder="https://drive.google.com/drive/folders/…"></div>
+        <p class="small" id="fchosen" style="margin:0"></p>
+      </div>
     </div>
-    <div class="card"><h2>Sales Partner Agreement</h2>
+    <div class="card"><h2>What do you need from this partner?</h2>
+      <p class="small muted" style="margin-top:0">Untick anything they already gave you — e.g. only the updated agreement for a partner who already signed before.</p>
+      <label class="radio"><input type="checkbox" id="rq_ag" ${p.requests.agreement?'checked':''}> 📄 Sales Partner Agreement (sign)</label>
+      <label class="radio"><input type="checkbox" id="rq_w9" ${p.requests.w9?'checked':''}> 🧾 IRS Form W-9</label>
+      <label class="radio"><input type="checkbox" id="rq_lic" ${p.requests.licenses?'checked':''}> 🪪 Licenses for their markets</label>
+    </div>
+    <div class="card" id="mkcard"><h2 id="mktitle">Sales Partner Agreement</h2>
       <h3 style="margin-top:6px">Markets</h3><p class="small muted">Click every market this partner will sell in. They’ll only see these markets and their redlines.</p>
       <div class="mgrid">${ALL.map(m=>`<button type="button" class="mbtn ${sel.has(m)?'on':''}" data-m="${m}" title="${STATE[m]}">${m}</button>`).join('')}</div>
+      <div id="agonly">
       <h3 style="margin-top:20px">Pricing Schedule B — Standard Pay Redlines <span class="small muted" style="font-family:Jost">(page 11)</span></h3>
       <div id="redwrap"></div>
       <h3 style="margin-top:22px">LightReach Domestic Content Redline <span class="small muted" style="font-family:Jost">(page 11 — optional, only for partners selling LightReach)</span></h3>
@@ -855,12 +873,42 @@ async function editor(id){
       <textarea id="e_exc" placeholder="Leave blank if none">${esc(p.exhibitC)}</textarea><div class="fit" id="fit_exc"></div>
       <h3 style="margin-top:18px">GoodLeap — Additional Terms/Conditions <span class="small muted" style="font-family:Jost">(page 12 box)</span></h3>
       <textarea id="e_gl" placeholder="Leave blank if none">${esc(p.goodleap)}</textarea><div class="fit" id="fit_gl"></div>
+      </div>
     </div>
     <div class="actions"><button id="b_prev">Preview agreement</button><span style="flex:1"></span>
       <button id="b_save">${id?'Save changes':'Save draft'}</button>
       ${(!id || p.status==='Draft')?`<button class="primary" id="b_send">Save & send to partner</button>`:''}</div>
   </div>`;
   const red = Object.assign({}, p.redlines), lr = Object.assign({}, p.lrRedlines);
+  // what we're asking for → show/hide agreement sections
+  const reqs = () => ({agreement:$('#rq_ag').checked, w9:$('#rq_w9').checked, licenses:$('#rq_lic').checked});
+  function drawReq(){
+    const q = reqs();
+    $('#agonly').classList.toggle('hide', !q.agreement);
+    $('#mkcard').classList.toggle('hide', !q.agreement && !q.licenses);
+    $('#mktitle').textContent = q.agreement ? 'Sales Partner Agreement' : 'Markets (for licenses)';
+    $('#b_prev').classList.toggle('hide', !q.agreement);
+  }
+  ['rq_ag','rq_w9','rq_lic'].forEach(i=>$('#'+i).onchange = drawReq);
+  // Drive folder picker
+  let folders = null, chosen = null;
+  const fmode = () => ($('input[name=fmode]:checked')||{}).value;
+  async function loadFolders(){
+    if(folders) return;
+    $('#flist').innerHTML = '<div class="loading" style="padding:14px"><span class="spin"></span> Loading folders…</div>';
+    try { folders = await api('listFolders', auth()); } catch(e){ $('#flist').innerHTML = `<p class="small muted" style="padding:10px">${esc(e.message)}</p>`; return; }
+    drawFolders();
+  }
+  function drawFolders(){
+    const q = $('#fsearch').value.trim().toLowerCase();
+    const list = (folders||[]).filter(f=>!q || f.name.toLowerCase().includes(q)).slice(0,100);
+    $('#flist').innerHTML = list.length ? list.map(f=>`<div class="fopt" data-id="${esc(f.id)}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f3edf6;${chosen&&chosen.id===f.id?'background:#f6ecfb;font-weight:600':''}">📁 ${esc(f.name)}</div>`).join('')
+      : '<p class="small muted" style="padding:10px">No folders match.</p>';
+    $$('.fopt').forEach(o=>o.onclick=()=>{ chosen = folders.find(f=>f.id===o.dataset.id); $('#flink').value=''; $('#fchosen').innerHTML = '✓ Using <b>'+esc(chosen.name)+'</b>'; drawFolders(); });
+  }
+  $$('input[name=fmode]').forEach(r=>r.onchange=()=>{ $('#fpick').classList.toggle('hide', fmode()!=='existing'); if(fmode()==='existing') loadFolders(); });
+  $('#fsearch').oninput = drawFolders;
+  $('#flink').oninput = ()=>{ if($('#flink').value.trim()){ chosen=null; $('#fchosen').innerHTML='✓ Using the pasted folder link'; drawFolders(); } };
   function drawRed(){
     const ms = ALL.filter(m=>sel.has(m));
     const std = ms.filter(m=>STD.includes(m)), lrm = ms.filter(m=>LR.includes(m));
@@ -891,22 +939,27 @@ async function editor(id){
     });
   }
   let ft; ['e_exc','e_gl'].forEach(i=>$('#'+i).addEventListener('input',()=>{ clearTimeout(ft); ft=setTimeout(fitCheck,250); }));
-  fitCheck();
+  fitCheck(); drawReq();
 
   function collect(){
     $$('.invalid').forEach(x=>x.classList.remove('invalid'));
     const d = { company:$('#e_company').value.trim(), contactName:$('#e_contact').value.trim(), email:$('#e_email').value.trim(),
-      markets: ALL.filter(m=>sel.has(m)), exhibitC:$('#e_exc').value.trim(), goodleap:$('#e_gl').value.trim(), redlines:{}, lrRedlines:{} };
+      markets: ALL.filter(m=>sel.has(m)), exhibitC:$('#e_exc').value.trim(), goodleap:$('#e_gl').value.trim(), redlines:{}, lrRedlines:{}, requests:reqs() };
+    if(!d.requests.agreement && !d.requests.licenses) d.markets = [];
     d.markets.forEach(m=>{ if(STD.includes(m)&&String(red[m]||'').trim()) d.redlines[m]=String(red[m]).trim(); if(LR.includes(m)&&String(lr[m]||'').trim()) d.lrRedlines[m]=String(lr[m]).trim(); });
+    if(fmode()==='existing'){ d.folderId = $('#flink').value.trim() || (chosen && chosen.id) || ''; }
+    if(fmode()==='new' && p.folderId) d.newFolder = true;
     const errs=[];
     if(!d.company){ $('#e_company').classList.add('invalid'); errs.push('company name'); }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){ $('#e_email').classList.add('invalid'); errs.push('email'); }
-    if(!d.markets.length) errs.push('at least one market');
-    d.markets.forEach(m=>{
+    if(fmode()==='existing' && !d.folderId) errs.push('the existing folder (pick one or paste a link)');
+    if(!d.requests.agreement && !d.requests.w9 && !d.requests.licenses) errs.push('at least one thing to ask for');
+    if(!d.markets.length && (d.requests.agreement || d.requests.licenses)) errs.push('at least one market');
+    if(d.requests.agreement) d.markets.forEach(m=>{
       if(STD.includes(m) && !d.redlines[m]){ const i=$(`[data-red="${m}"]`); i&&i.classList.add('invalid'); errs.push(m+' redline'); }
       if(!STD.includes(m) && !d.lrRedlines[m]){ const i=$(`[data-lr="${m}"]`); i&&i.classList.add('invalid'); errs.push(m+' LightReach redline'); }
     });
-    if($('#fit_exc').classList.contains('bad')||$('#fit_gl').classList.contains('bad')) errs.push('shorter additional terms');
+    if(d.requests.agreement && ($('#fit_exc').classList.contains('bad')||$('#fit_gl').classList.contains('bad'))) errs.push('shorter additional terms');
     if(errs.length) throw new Error('Missing: '+errs.join(', '));
     return d;
   }
@@ -944,6 +997,7 @@ function drawDetail(p){
   $('#app').innerHTML = `<div class="wrap">
     <p><a href="#partners">← All Sales Partners</a></p>
     <div class="actions" style="margin-bottom:6px"><h1 style="margin:0;flex:1">${esc(p.company)}</h1>${p.isTest?'<span class="chip Test">TEST</span>':''}${chip(p.status)}</div>
+    <p class="small" style="margin:-6px 0 12px">Asking for: ${[p.requests.agreement&&'📄 Agreement',p.requests.w9&&'🧾 W-9',p.requests.licenses&&'🪪 Licenses'].filter(Boolean).join(' · ')}${p.folderId?` · 📁 <a href="${esc(p.folderUrl)}" target="_blank">${esc(p.folderName||'Drive folder')}</a>`:''}</p>
     ${p.isTest?`<div class="note">This is a <b>test</b>. Emails only go to ${esc(p.createdBy)} and files go in the “_TEST RUNS” Drive folder.</div>`:''}
     <p class="muted" style="margin-top:0">${esc(p.contactName||'')} ${p.contactName?'· ':''}${esc(p.email)} · created by ${esc(p.createdBy)} ${fmtWhen(p.createdAt)}</p>
     <div class="actions" style="margin-bottom:18px">
@@ -1072,7 +1126,7 @@ function countersignModal(p, d){
     await stampGoodPWR(doc, {png:pad.png(), name, date:fmtDate(now)});
     const m = d.meta||{};
     await addCertificate(doc, 'Certificate of Completion', [
-      ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Sales Partner', p.agreementName||p.company],
+      ['Document','GOODPWR Solar Sales Partner Agreement (2027)'], ['Sales Partner', p.agreementName||p.company],
       ['Markets', p.markets.join(', ')], ['Status','Completed — signed by both parties'],
       ['—','Sales Partner'],
       ['Invite / signing link sent to', p.email+'  ('+fmtStamp(p.invitedAt)+')'], ['First opened the portal', fmtStamp(p.openedAt)],
@@ -1130,7 +1184,7 @@ async function settingsView(){
   const inp = (k,l,ph='') => `<div class="field"><label>${l}</label><input type="text" data-k="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}"></div>`;
   $('#app').innerHTML = `<div class="wrap narrow"><h1>Settings</h1>
     <div class="card"><h2>Document templates</h2>
-      <div class="doc"><div class="hd"><h3>Sales Partner Agreement (2026 GPS, 13 pages)</h3>${s.agreementTemplateId?chip('Approved').replace('Approved','Uploaded'):chip('Not Started').replace('Not Started','Missing')}</div>
+      <div class="doc"><div class="hd"><h3>Sales Partner Agreement (2027 GPS, 14 pages)</h3>${s.agreementTemplateId?chip('Approved').replace('Approved','Uploaded'):chip('Not Started').replace('Not Started','Missing')}</div>
         <p class="small muted">${esc(s.agreementTemplateName||'No file yet.')}</p>
         <div class="actions"><input type="file" accept="application/pdf" id="t_ag"><button class="sm" id="u_ag">Upload</button><button class="sm" id="p_ag" ${s.agreementTemplateId?'':'disabled'}>Test fill preview</button></div></div>
       <div class="doc"><div class="hd"><h3>IRS Form W-9 (blank, fillable)</h3>${s.w9TemplateId?chip('Approved').replace('Approved','Uploaded'):chip('Not Started').replace('Not Started','Missing')}</div>
@@ -1156,11 +1210,15 @@ async function settingsView(){
       ${inp('partnerFolderId','Google Drive folder link or ID')}
     </div>
     <div class="card"><h2>Welcome email</h2>
+      <div class="note ${s.canSendAsWelcome?'':'red'}">${s.canSendAsWelcome?`The welcome email goes out from <b>${esc(s.welcomeFrom)}</b>.`:
+        `This account can’t send as <b>${esc(s.welcomeFrom)}</b> yet, so the welcome email comes from ${esc(s.runningAs)} showing the name below, and replies go to ${esc(s.welcomeFrom)}. To send it truly from her address, add it under Gmail → Settings → Accounts → “Send mail as” on ${esc(s.runningAs)}.`}</div>
+      <div class="row">${inp('welcomeFrom','Send welcome email from')}${inp('welcomeFromName','Sender name')}</div>
       <div class="field"><label>When to send it</label><select data-k="welcomeMode">
         <option value="complete" ${s.welcomeMode!=='approved'?'selected':''}>As soon as the partner finishes (profile, agreement, W-9, licenses)</option>
         <option value="approved" ${s.welcomeMode==='approved'?'selected':''}>After staff approve every document</option></select></div>
       ${inp('welcomeSubject','Subject')}${inp('newRepLink','New Rep Onboarding link')}${inp('sunrunLink','Sunrun Access link')}
       ${inp('resourceLink','Sales Resource Center link')}${inp('scheduleLink','Enerflo walkthrough scheduling link')}
+      <div class="field"><label>Extra paragraph (before the closing line)</label><textarea data-k="welcomeExtra" style="min-height:90px">${esc(s.welcomeExtra)}</textarea></div>
       <div class="field"><label>Sign-off (name under the email)</label><textarea data-k="welcomeSignoff" style="min-height:60px">${esc(s.welcomeSignoff)}</textarea></div>
     </div>
     <div class="card"><h2>License requirements by market</h2>
@@ -1210,9 +1268,10 @@ const openDoc = d => d && (d.status==='Not Started' || d.status==='Need More Inf
 async function partnerApp(){
   $('#top').innerHTML = `<div class="top light"><div class="in">${gpBrand()}<span style="flex:1"></span><div class="who">Sales Partner Onboarding</div></div></div>`;
   $('#app').innerHTML = `<div class="wrap narrow"><div class="loading"><span class="spin"></span> Loading your onboarding…</div></div>`;
-  quiet(template('agreement', pauth())); quiet(template('w9', pauth()));   // preload while they fill the profile
   try { P = await api('partnerLoad', Object.assign(pauth(), {ua:navigator.userAgent})); }
   catch(e){ $('#app').innerHTML = `<div class="wrap narrow"><div class="card center"><h2>We couldn’t open this link</h2><p class="muted">${esc(e.message)}</p></div></div>`; return; }
+  if(P.docs.some(d=>d.type==='AGREEMENT')) quiet(template('agreement', pauth()));   // preload while they fill the profile
+  if(P.docs.some(d=>d.type==='W9')) quiet(template('w9', pauth()));
   if(!P.esignConsentAt) return partnerConsent();
   P.profileAt ? partnerDocs() : partnerProfile();
 }
@@ -1245,7 +1304,7 @@ function testBanner(){ return P && P.isTest ? `<div class="note" style="margin-b
 function partnerProfile(){
   const contacts = (P.contacts && P.contacts.length) ? P.contacts : [{name:P.contactName||'', email:P.email||''}];
   $('#app').innerHTML = `<div class="wrap narrow">${testBanner()}
-    <div class="steps"><span class="on">1 · Company profile</span><span>2 · Agreement, W-9 & licenses</span></div>
+    <div class="steps"><span class="on">1 · Company profile</span><span>2 · ${esc([P.requests&&P.requests.agreement&&'Agreement',P.requests&&P.requests.w9&&'W-9',P.requests&&P.requests.licenses&&'licenses'].filter(Boolean).join(', ')||'Documents')}</span></div>
     <div class="card"><h1>Company profile</h1><p class="muted">Tell us about your company. This name goes on your Sales Partner Agreement.</p>
       <div class="field"><label class="req">Company name</label><input type="text" id="pf_co" value="${esc(P.company)}" autocomplete="organization"></div>
       <label class="req">Contact person(s)</label>
@@ -1291,33 +1350,35 @@ function partnerDocs(){
   const stepNum = (n, ok) => `<div class="num ${ok?'done':''}">${ok?'✓':n}</div>`;
   const docNote = d => d && d.note && openDoc(d) ? `<div class="note ${d.status==='Rejected'?'red':''}"><b>From GoodPWR:</b> ${esc(d.note)}</div>` : '';
   const pstat = d => !d ? '' : d.status==='Not Started' ? '' : chip(d.status==='Under Review'?'Submitted':d.status);
+  const titles = [ag&&'Agreement', w9&&'W-9', lic.length&&'licenses'].filter(Boolean);
+  const stepLabel = titles.length===1 ? titles[0] : titles.slice(0,-1).join(', ')+' & '+titles.slice(-1);
+  let n = 0; const sections = [];
+  if(ag) sections.push(`<div class="card"><div class="step">${stepNum(++n, !openDoc(ag))}<div class="body">
+      <div class="actions"><h2 style="flex:1;margin:0">Sales Partner Agreement</h2>${pstat(ag)}</div>
+      ${docNote(ag)}
+      ${openDoc(ag)?`<div id="ag_area"></div>`:`<p class="muted" style="margin:6px 0 0">Signed ✓</p>`}
+    </div></div></div>`);
+  if(w9) sections.push(`<div class="card"><div class="step">${stepNum(++n, !openDoc(w9))}<div class="body">
+      <div class="actions"><h2 style="flex:1;margin:0">IRS Form W-9</h2>${pstat(w9)}</div>
+      ${docNote(w9)}
+      ${openDoc(w9)?`<div id="w9_area"></div>`:`<p class="muted" style="margin:6px 0 0">Completed ✓</p>`}
+    </div></div></div>`);
+  if(lic.length) sections.push(`<div class="card"><div class="step">${stepNum(++n, lic.every(d=>!openDoc(d)))}<div class="body">
+      <h2>Licenses</h2><p class="muted" style="margin-top:0">Upload your license for each market. PDF or photo is fine.</p>
+      ${lic.map(d=>licenseCard(d)).join('')}
+    </div></div></div>`);
+  const showRed = !!ag && P.markets.length;
   $('#app').innerHTML = `<div class="wrap narrow">${testBanner()}
-    <div class="steps"><span class="done" id="go_prof">✓ Company profile</span><span class="on">2 · Agreement, W-9 & licenses</span></div>
+    <div class="steps"><span class="done" id="go_prof">✓ Company profile</span><span class="on">2 · ${esc(stepLabel||'Documents')}</span></div>
     ${allIn?`<div class="ok-banner" style="margin-bottom:18px"><b>You’re all done — thank you!</b> Check your inbox for your welcome email with your team’s onboarding links.</div>`:''}
     <div class="card"><div class="actions"><div style="flex:1"><h1 style="margin:0">${esc(P.company)}</h1>
       <div class="small muted">${esc(P.address||'')} · ${esc(P.phone||'')}</div></div><button class="sm" id="ed_prof">Edit profile</button></div>
       <div class="progress"><div style="width:${docs.length?Math.round(done/docs.length*100):0}%"></div></div>
       <div class="small muted">${done} of ${docs.length} done</div>
-      <table style="margin-top:12px"><thead><tr><th>Your markets</th><th>Standard Pay redline</th><th>LightReach Domestic Content</th></tr></thead><tbody>
+      ${showRed?`<table style="margin-top:12px"><thead><tr><th>Your markets</th><th>Standard Pay redline</th><th>LightReach Domestic Content</th></tr></thead><tbody>
       ${P.markets.map(m=>`<tr><td><b>${m}</b> <span class="small muted">${STATE[m]||''}</span></td><td>${esc(fmtRed(P.redlines[m]))||'—'}</td><td>${esc(fmtRed(P.lrRedlines[m]))||'—'}</td></tr>`).join('')}
-      </tbody></table></div>
-
-    <div class="card"><div class="step">${stepNum(1, ag && !openDoc(ag))}<div class="body">
-      <div class="actions"><h2 style="flex:1;margin:0">Sales Partner Agreement</h2>${pstat(ag)}</div>
-      ${docNote(ag)}
-      ${openDoc(ag)?`<div id="ag_area"></div>`:`<p class="muted" style="margin:6px 0 0">Signed ✓</p>`}
-    </div></div></div>
-
-    <div class="card"><div class="step">${stepNum(2, w9 && !openDoc(w9))}<div class="body">
-      <div class="actions"><h2 style="flex:1;margin:0">IRS Form W-9</h2>${pstat(w9)}</div>
-      ${docNote(w9)}
-      ${openDoc(w9)?`<div id="w9_area"></div>`:`<p class="muted" style="margin:6px 0 0">Completed ✓</p>`}
-    </div></div></div>
-
-    <div class="card"><div class="step">${stepNum(3, lic.length && lic.every(d=>!openDoc(d)))}<div class="body">
-      <h2>Licenses</h2><p class="muted" style="margin-top:0">Upload your license for each market. PDF or photo is fine.</p>
-      ${lic.map(d=>licenseCard(d)).join('')}
-    </div></div></div>
+      </tbody></table>`:''}</div>
+    ${sections.join('')}
     <p class="center small muted">Questions? Reply to your invite email and our Sales Operations team will help.</p>
   </div>`;
   $('#ed_prof').onclick = $('#go_prof').onclick = () => { window.scrollTo(0,0); partnerProfile(); };
@@ -1372,7 +1433,7 @@ function agreementStep(el){
     const {doc} = await buildAgreement(t, {auth:pauth(), effectiveDate:date, partnerSig:{png, name, date}});
     const agDoc = P.docs.find(d=>d.type==='AGREEMENT') || {};
     await addCertificate(doc, 'Certificate of Completion — Partner Signature', [
-      ['Document','GOODPWR Solar Sales Partner Agreement (2026), version '+P.termsVersion],
+      ['Document','GOODPWR Solar Sales Partner Agreement (2027), version '+P.termsVersion],
       ['Sales Partner (as entered)', agName], ['Markets', P.markets.join(', ')],
       ['—','Signer'],
       ['Name', name + (title?', '+title:'')], ['Email', email], ['Signature', 'Electronic signature (typed, drawn or uploaded by the signer) on page 7'],
@@ -1567,7 +1628,7 @@ async function countersignApp(){
     const doc = await PDFLib.PDFDocument.load(src);
     await stampGoodPWR(doc, {png:pad.png(), name, date:fmtDate(now)});
     await addCertificate(doc, 'Certificate of Completion', [
-      ['Document','GOODPWR Solar Sales Partner Agreement (2026)'], ['Sales Partner', C.agreementName||C.company],
+      ['Document','GOODPWR Solar Sales Partner Agreement (2027)'], ['Sales Partner', C.agreementName||C.company],
       ['Markets', C.markets.join(', ')], ['Status','Completed — signed by both parties'],
       ['—','Sales Partner'],
       ['Invite / signing link sent to', (C.inviteTo||'-')+'  ('+fmtStamp(C.invitedAt)+')'],
