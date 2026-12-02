@@ -1284,9 +1284,53 @@ async function partnerApp(){
   catch(e){ $('#app').innerHTML = `<div class="wrap narrow"><div class="card center"><h2>We couldn’t open this link</h2><p class="muted">${esc(e.message)}</p></div></div>`; return; }
   if(P.docs.some(d=>d.type==='AGREEMENT')) quiet(template('agreement', pauth()));   // preload while they fill the profile
   if(P.docs.some(d=>d.type==='W9')) quiet(template('w9', pauth()));
+  loadDraft();
   if(!P.esignConsentAt) return partnerConsent();
   P.profileAt ? partnerDocs() : partnerProfile();
 }
+
+/* ---------- Auto-save of unfinished typing (this device instantly + GoodPWR's server every few seconds) ----------
+   Left out on purpose: tax ID number, signatures and every "I agree"/certify checkbox. */
+const DRAFT_IDS = ['pf_co','pf_addr','pf_phone','an','sn','st','se','w_name','w_bus','w_llc','w_other','w_ex','w_fatca','w_addr','w_city','w_acct'];
+let DRAFT = null, draftTimer = null, draftLocalTimer = null;
+const draftKey = () => 'spo_draft_' + PTOKEN.slice(0,24);
+function loadDraft(){
+  let local = null; try { local = JSON.parse(localStorage.getItem(draftKey())||'null'); } catch(e){}
+  const server = P && P.draft;
+  DRAFT = [local, server].filter(Boolean).sort((a,b)=>(b.at||0)-(a.at||0))[0] || {f:{}, r:{}, c:{}, lic:{}};
+  DRAFT.f = DRAFT.f||{}; DRAFT.r = DRAFT.r||{}; DRAFT.c = DRAFT.c||{}; DRAFT.lic = DRAFT.lic||{};
+}
+function captureDraft(){
+  if(!DRAFT) return;
+  DRAFT_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) DRAFT.f[id] = el.value; });
+  const cls = $('input[name=cls]:checked'); if(cls) DRAFT.r.cls = cls.value;
+  const tint = $('input[name=tint]:checked'); if(tint) DRAFT.r.tint = tint.value;
+  if($('#w_for')) DRAFT.c.w_for = $('#w_for').checked;
+  if($('#pf_contacts')) DRAFT.contacts = $$('.crow').map(r=>({name:$('.c_name',r).value, email:$('.c_email',r).value}));
+  $$('[data-lic]').forEach(el=>{ if($('.lnr',el)) DRAFT.lic[el.dataset.m] = {nr:$('.lnr',el).checked, ex:$('.lex',el).value}; });
+  DRAFT.at = Date.now();
+  clearTimeout(draftLocalTimer);
+  draftLocalTimer = setTimeout(()=>{ try { localStorage.setItem(draftKey(), JSON.stringify(DRAFT)); } catch(e){} }, 250);
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(()=>{ quiet(api('partnerSaveDraft', Object.assign(pauth(), {draft: JSON.stringify(DRAFT)})).then(()=>{ const n=$('#savednote'); if(n) n.textContent='✓ Progress saved — you can close this page and come back anytime.'; })); }, 2500);
+}
+function applyDraft(){
+  if(!DRAFT) return;
+  const fire = (el, ev) => el.dispatchEvent(new Event(ev, {bubbles:false}));
+  DRAFT_IDS.forEach(id=>{
+    const el = document.getElementById(id), v = DRAFT.f[id];
+    if(!el || v===undefined || v===null) return;
+    if(id.startsWith('pf_') && P.profileAt) return;        // a saved profile wins over old typing
+    if(el.value !== v){ el.value = v; fire(el, el.tagName==='SELECT'?'change':'input'); }
+  });
+  if(DRAFT.r.cls){ const r=$(`input[name=cls][value="${DRAFT.r.cls}"]`); if(r && !r.checked){ r.checked=true; fire(r,'change'); } }
+  if(DRAFT.r.tint){ const r=$(`input[name=tint][value="${DRAFT.r.tint}"]`); if(r) r.checked=true; }
+  if($('#w_for') && DRAFT.c.w_for!==undefined) $('#w_for').checked = DRAFT.c.w_for;
+  $$('[data-lic]').forEach(el=>{ const d=DRAFT.lic[el.dataset.m]; if(!d || !$('.lnr',el)) return;
+    $('.lnr',el).checked = !!d.nr; $('.lex',el).value = d.ex||''; $('.lex',el).classList.toggle('hide', !d.nr); });
+}
+document.addEventListener('input', e=>{ if(PTOKEN && e.target.closest('#app') && e.target.id!=='w_tin' && !e.target.classList.contains('sigtype')) captureDraft(); });
+document.addEventListener('change', e=>{ if(PTOKEN && e.target.closest('#app') && e.target.type!=='file') captureDraft(); });
 
 /* ---------- Electronic Record & Signature Disclosure (accepted once, before anything else) ---------- */
 function partnerConsent(){
@@ -1314,7 +1358,8 @@ function testBanner(){ return P && P.isTest ? `<div class="note" style="margin-b
 
 /* ---------- Page 1: Company profile ---------- */
 function partnerProfile(){
-  const contacts = (P.contacts && P.contacts.length) ? P.contacts : [{name:P.contactName||'', email:P.email||''}];
+  const contacts = (P.contacts && P.contacts.length) ? P.contacts
+    : (!P.profileAt && DRAFT && DRAFT.contacts && DRAFT.contacts.length) ? DRAFT.contacts : [{name:P.contactName||'', email:P.email||''}];
   $('#app').innerHTML = `<div class="wrap narrow">${testBanner()}
     <div class="steps"><span class="on">1 · Company profile</span><span>2 · ${esc([P.requests&&P.requests.agreement&&'Agreement',P.requests&&P.requests.w9&&'W-9',P.requests&&P.requests.licenses&&'licenses'].filter(Boolean).join(', ')||'Documents')}</span></div>
     <div class="card"><h1>Company profile</h1><p class="muted">Tell us about your company. This name goes on your Sales Partner Agreement.</p>
@@ -1335,6 +1380,7 @@ function partnerProfile(){
     list.appendChild(row);
   };
   contacts.forEach(addRow);
+  applyDraft();
   $('#pf_add').onclick = () => { addRow(); $$('.crow .c_name',list).pop().focus(); };
   if($('#pf_cancel')) $('#pf_cancel').onclick = partnerDocs;
   $('#pf_save').onclick = e => busy(e.currentTarget, async()=>{
@@ -1391,12 +1437,14 @@ function partnerDocs(){
       ${P.markets.map(m=>`<tr><td><b>${m}</b> <span class="small muted">${STATE[m]||''}</span></td><td>${esc(fmtRed(P.redlines[m]))||'—'}</td><td>${esc(fmtRed(P.lrRedlines[m]))||'—'}</td></tr>`).join('')}
       </tbody></table>`:''}</div>
     ${sections.join('')}
+    <p class="center small muted" id="savednote">💾 Your progress saves automatically — you can close this page and come back anytime with the same link.</p>
     <p class="center small muted">Questions? Reply to your invite email and our Sales Operations team will help.</p>
   </div>`;
   $('#ed_prof').onclick = $('#go_prof').onclick = () => { window.scrollTo(0,0); partnerProfile(); };
   if($('#ag_area')) agreementStep($('#ag_area'));
   if($('#w9_area')) w9Step($('#w9_area'));
   $$('[data-lic]').forEach(el=>bindLicense(el));
+  applyDraft();
 }
 function afterPartnerSubmit(np, msg){ P = np; toast(msg); const y=window.scrollY; partnerDocs(); window.scrollTo(0,y); }
 
