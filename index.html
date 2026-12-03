@@ -100,6 +100,14 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .meta{font-size:13px;color:var(--muted);margin-top:8px;word-break:break-word}
 .meta b{color:#444;font-weight:500}
 .files a{display:inline-block;margin:4px 10px 0 0;font-size:14px}
+.newb{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;background:#ffe3f1;color:#b0306f;margin-left:6px;animation:pulseb 1.8s ease-in-out infinite;white-space:nowrap}
+.newb.re{background:#e3f0ff;color:#2459a8}
+@keyframes pulseb{0%,100%{box-shadow:0 0 0 0 rgba(176,48,111,.25)}50%{box-shadow:0 0 0 5px rgba(176,48,111,0)}}
+.doc.isnew{border-color:#f3a6cb;box-shadow:0 0 0 3px #ffe3f1}
+.arch{margin-top:10px;font-size:13px}
+.arch summary{cursor:pointer;color:#777;font-weight:600}
+.arch .it{border-left:3px solid #e2ddd3;padding:6px 10px;margin:8px 0 0;background:#faf9f6;border-radius:0 8px 8px 0}
+.arch a{display:inline-block;margin:3px 10px 0 0;color:#888}
 .audit{font-size:13px}
 .audit div{padding:7px 0;border-bottom:1px dashed #e4e1db}
 .pdfwrap{background:#e8e6e1;border-radius:8px;padding:12px;max-height:72vh;overflow:auto}
@@ -779,8 +787,8 @@ function renderDash(list, fromCache){
     $('#rows').innerHTML = rows.length ? rows.map(p=>`<tr class="click" data-id="${esc(p.id)}">
       <td><b>${esc(p.company)}</b> ${p.isTest?'<span class="chip Test">TEST</span>':''}<div class="small muted">${esc(p.contactName||'')} ${p.contactName?'· ':''}${esc(p.email)}</div></td>
       <td class="hide-sm">${p.markets.map(m=>`<span class="mk">${m}</span>`).join('')}</td>
-      <td>${p.docsTotal?`${p.docsApproved}/${p.docsTotal} approved`:'<span class="muted">—</span>'}${p.needsReview?`<div class="small" style="color:var(--amber)">${p.needsReview} to review</div>`:''}</td>
-      <td>${chip(p.status)}${p.welcomeSentAt?'<div class="small muted">Welcome sent</div>':''}</td><td class="hide-sm small muted">${fmtWhen(p.updatedAt)}</td></tr>`).join('')
+      <td>${p.docsTotal?`${p.docsApproved}/${p.docsTotal} approved`:'<span class="muted">—</span>'}${p.needsReview?`<div class="small" style="color:var(--amber)">${p.needsReview} to review</div>`:''}${p.reuploads?`<span class="newb re">🔁 ${p.reuploads} new upload${p.reuploads>1?'s':''}</span>`:p.newUploads?`<span class="newb">🆕 ${p.newUploads} new</span>`:''}</td>
+      <td>${chip(p.status)}${p.welcomeSentAt?'<div class="small muted">Welcome sent</div>':''}${p.followUpCount?`<div class="small muted">📨 ${p.followUpCount} follow-up${p.followUpCount>1?'s':''}</div>`:''}</td><td class="hide-sm small muted">${fmtWhen(p.updatedAt)}</td></tr>`).join('')
       : `<tr><td colspan="5" class="center muted" style="padding:30px">No sales partners here yet.</td></tr>`;
     $$('#rows tr[data-id]').forEach(tr=>tr.onclick=()=>location.hash='partner/'+tr.dataset.id);
   };
@@ -1015,7 +1023,7 @@ function drawDetail(p){
     <div class="actions" style="margin-bottom:18px">
       <a class="btn" href="#edit/${esc(p.id)}">Edit details & terms</a>
       <button id="d_send" class="${p.status==='Draft'?'primary':''}">${p.status==='Draft'?'Send to partner':'Resend invite email'}</button>
-      ${p.link && !['Submitted','Approved'].includes(p.status)?`<button id="d_fu">📨 Send follow-up</button>`:''}
+      ${p.link && !['Submitted','Approved'].includes(p.status)?`<button id="d_fu">📨 Send follow-up${p.followUpCount?` <span class="chip" style="margin-left:4px">${p.followUpCount} sent</span>`:''}</button>`:''}
       <button id="d_prev">Preview agreement</button>
       ${p.link?`<a class="btn" href="${esc(p.link)}" target="_blank">Open partner view ↗</a>`:''}
       ${['Submitted','Approved'].includes(p.status)?`<button id="d_wel">${p.welcomeSentAt?'Resend welcome email':'Send welcome email'}</button>`:''}
@@ -1059,10 +1067,22 @@ function drawDetail(p){
     if(d.type==='LICENSE' && m.notRequired) info = `<b>Partner says no license is required.</b> ${esc(m.explanation)}`;
     else if(d.type==='LICENSE' && m.explanation) info = `<b>Partner note:</b> ${esc(m.explanation)}`;
     const canReview = d.status!=='Not Started' && d.status!=='Approved';
-    return `<div class="doc" data-doc="${esc(d.docId)}"><div class="hd"><h3>${esc(d.label)}</h3>${chip(d.status)}</div>
+    const isNew = d.isNew && d.status==='Under Review';
+    const nth = n => n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
+    const badge = !isNew ? '' : d.isNew==='resubmitted'
+      ? `<span class="newb re" title="The partner sent this again after your review. Older files are in the Archive folder.">🔁 New upload · ${nth(d.uploads||2)} try</span>`
+      : `<span class="newb" title="Not reviewed yet">🆕 New upload</span>`;
+    const arch = (d.archive||[]);
+    const archHtml = !arch.length ? '' : `<details class="arch"><summary>🗂️ Archived uploads (${arch.length}) — in the “Archive” folder</summary>
+      ${arch.map(a=>`<div class="it"><b>${esc(a.status)}</b> · ${fmtWhen(a.at)}${a.by?' · '+esc(a.by):''}
+        ${a.note?`<div class="small muted">“${esc(a.note)}”</div>`:''}
+        <div>${(a.files||[]).map(f=>`<a href="${esc(f.url)}" target="_blank">📄 ${esc(f.name)}</a>`).join('')||'<span class="small muted">No files</span>'}</div></div>`).join('')}</details>`;
+    return `<div class="doc${isNew?' isnew':''}" data-doc="${esc(d.docId)}"><div class="hd"><h3>${esc(d.label)}${badge}</h3>${chip(d.status)}</div>
       ${d.note?`<div class="note ${d.status==='Rejected'?'red':''}">${esc(d.note)}</div>`:''}
       ${d.files.length?`<div class="files">${d.files.map((f,i)=>`<a href="${esc(f.url)}" target="_blank">📄 ${esc(f.name)}</a>`).join('')}</div>`:''}
       ${info?`<div class="meta">${info}</div>`:''}
+      ${(d.status==='Need More Information'||d.status==='Rejected') && !d.files.length?`<p class="small muted" style="margin:6px 0 0">Waiting for the partner to upload again. The old file was moved to the Archive folder.</p>`:''}
+      ${archHtml}
       ${d.status==='Not Started'?`<p class="small muted" style="margin:6px 0 0">Waiting on the partner.</p>`:''}
       ${d.reviewedBy&&d.status!=='Under Review'?`<div class="meta">Reviewed by ${esc(d.reviewedBy)} · ${fmtWhen(d.reviewedAt)}</div>`:''}
       ${canReview?`<div class="actions" style="margin-top:12px">
@@ -1098,9 +1118,9 @@ function drawDetail(p){
   if($('#d_wel')) $('#d_wel').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Send the welcome email to '+p.email+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
   if($('#d_fu')) $('#d_fu').onclick = e => busy(e.currentTarget, async()=>{
     const pv = await api('followUpPreview', Object.assign({id:p.id}, auth()));
-    const last = (p.audit||[]).find(a=>a.event==='Follow-up email sent');
     const mb = modal('Send follow-up — '+(p.partnerCompany||p.company), pv.items.length ? `
-      <p class="small muted" style="margin-top:0">To <b>${esc(pv.to)}</b>${pv.cc.length?' · cc '+esc(pv.cc.join(', ')):''}${last?` · last follow-up ${fmtWhen(last.ts)}`:''}</p>
+      <div class="note" style="margin-top:0">This will be <b>attempt #${pv.count+1}</b>${pv.count?` · ${pv.count} sent before, last on ${fmtWhen(pv.lastAt)}`:' · first follow-up'}</div>
+      <p class="small muted">To <b>${esc(pv.to)}</b>${pv.cc.length?' · cc '+esc(pv.cc.join(', ')):''}</p>
       <label>Still to do (added to the email automatically)</label>
       <ul style="margin:4px 0 14px">${pv.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
       <div class="field"><label>Personal note (optional)</label><textarea id="fu_note" placeholder="Leave blank for the standard friendly reminder"></textarea></div>
@@ -1108,7 +1128,7 @@ function drawDetail(p){
       : `<p>This partner has already completed everything — nothing to follow up on.</p>`);
     if($('#fu_send',mb)) $('#fu_send',mb).onclick = ev => busy(ev.currentTarget, async()=>{
       const r = await api('sendFollowUp', Object.assign({id:p.id, note:$('#fu_note',mb).value}, auth()));
-      closeModal(); toast('Follow-up sent to '+r.sentTo); partnerDetail(p.id);
+      closeModal(); toast('Follow-up #'+r.count+' sent to '+r.sentTo); partnerDetail(p.id);
     });
   });
   if($('#d_cs')) $('#d_cs').onclick = e => busy(e.currentTarget, async()=>{ const r = await api('resendCountersign', Object.assign({id:p.id}, auth())); toast('Countersign email sent to '+r.sentTo); partnerDetail(p.id); });
