@@ -1246,6 +1246,8 @@ async function settingsView(){
       <div class="note ${s.canSendAsWelcome?'':'red'}">${s.canSendAsWelcome?`The welcome email goes out from <b>${esc(s.welcomeFrom)}</b>.`:
         `This account can’t send as <b>${esc(s.welcomeFrom)}</b> yet, so the welcome email comes from ${esc(s.runningAs)} showing the name below, and replies go to ${esc(s.welcomeFrom)}. To send it truly from her address, add it under Gmail → Settings → Accounts → “Send mail as” on ${esc(s.runningAs)}.`}</div>
       <div class="row">${inp('welcomeFrom','Send welcome email from')}${inp('welcomeFromName','Sender name')}</div>
+      ${inp('welcomeBcc','Hidden copy (BCC) of every welcome email to')}
+      <p class="small muted" style="margin:-6px 0 12px">Partners don’t see this. Leave blank to turn it off. Separate several emails with commas.</p>
       <div class="field"><label>When to send it</label><select data-k="welcomeMode">
         <option value="complete" ${s.welcomeMode!=='approved'?'selected':''}>As soon as the partner finishes the agreement & W-9 (license is optional)</option>
         <option value="approved" ${s.welcomeMode==='approved'?'selected':''}>After staff approve every document</option></select></div>
