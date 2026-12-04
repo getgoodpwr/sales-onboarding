@@ -857,10 +857,10 @@ async function editor(id){
   const signed = ag && ag.status!=='Not Started';
   $('#app').innerHTML = `<div class="wrap narrow">
     <p><a href="${id?'#partner/'+esc(id):'#partners'}">← Back</a></p>
-    <h1>${id?'Edit '+esc(p.company):'New Sales Partner'}</h1>
+    <h1>${id?'Edit '+esc(p.name||p.company):'New Sales Partner'}</h1>
     ${signed?`<div class="note red">The partner already signed this agreement. Changing the company name, markets, redlines or terms will ask them to <b>sign again</b>.</div>`:''}
     <div class="card"><h2>Sales Partner</h2>
-      <div class="row"><div class="field"><label class="req">Name for your records</label><input type="text" id="e_company" value="${esc(p.company)}"><div class="small muted" style="margin-top:4px">Used for the Drive folder and your list only — not shown on the agreement. The partner types their company name (with DBA) when they sign.</div></div>
+      <div class="row"><div class="field"><label>Name for your records <span class="small muted">(optional)</span></label><input type="text" id="e_company" value="${esc(p.company)}" placeholder="Leave blank to use the name the partner types"><div class="small muted" style="margin-top:4px">Only a nickname for your list. The Drive folder is named after the company name the partner types, and the agreement uses the name (with DBA) they type when they sign.</div></div>
       <div class="field"><label>Contact person</label><input type="text" id="e_contact" value="${esc(p.contactName)}"></div></div>
       <div class="field"><label class="req">Email (the invite goes here)</label><input type="email" id="e_email" value="${esc(p.email)}"></div>
       <h3 style="margin-top:8px">📁 Drive folder</h3>
@@ -970,7 +970,6 @@ async function editor(id){
     if(fmode()==='existing'){ d.folderId = $('#flink').value.trim() || (chosen && chosen.id) || ''; }
     if(fmode()==='new' && p.folderId) d.newFolder = true;
     const errs=[];
-    if(!d.company){ $('#e_company').classList.add('invalid'); errs.push('company name'); }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){ $('#e_email').classList.add('invalid'); errs.push('email'); }
     if(fmode()==='existing' && !d.folderId) errs.push('the existing folder (pick one or paste a link)');
     if(!d.requests.agreement && !d.requests.w9 && !d.requests.licenses) errs.push('at least one thing to ask for');
@@ -1016,7 +1015,7 @@ function drawDetail(p){
   const approved = p.docs.filter(d=>d.status==='Approved').length;
   $('#app').innerHTML = `<div class="wrap">
     <p><a href="#partners">← All Sales Partners</a></p>
-    <div class="actions" style="margin-bottom:6px"><h1 style="margin:0;flex:1">${esc(p.company)}</h1>${p.isTest?'<span class="chip Test">TEST</span>':''}${chip(p.status)}</div>
+    <div class="actions" style="margin-bottom:6px"><h1 style="margin:0;flex:1">${esc(p.name||p.company)}</h1>${p.isTest?'<span class="chip Test">TEST</span>':''}${chip(p.status)}</div>
     <p class="small" style="margin:-6px 0 12px">Asking for: ${[p.requests.agreement&&'📄 Agreement',p.requests.w9&&'🧾 W-9',p.requests.licenses&&'🪪 Contractor license (optional)'].filter(Boolean).join(' · ')}${p.folderId?` · 📁 <a href="${esc(p.folderUrl)}" target="_blank">${esc(p.folderName||'Drive folder')}</a>`:''}</p>
     ${p.isTest?`<div class="note">This is a <b>test</b>. Emails only go to ${esc(p.createdBy)} and files go in the “_TEST RUNS” Drive folder.</div>`:''}
     <p class="muted" style="margin-top:0">${esc(p.contactName||'')} ${p.contactName?'· ':''}${esc(p.email)} · created by ${esc(p.createdBy)} ${fmtWhen(p.createdAt)}</p>
@@ -1119,7 +1118,7 @@ function drawDetail(p){
     if(!confirmBox((unfinished?'Heads up: this partner hasn’t finished the agreement & W-9 yet.\n\n':'')+(p.welcomeSentAt?'Send the welcome email again':'Send the welcome email')+' to '+(p.isTest?p.createdBy+' (test)':p.email)+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
   if($('#d_fu')) $('#d_fu').onclick = e => busy(e.currentTarget, async()=>{
     const pv = await api('followUpPreview', Object.assign({id:p.id}, auth()));
-    const mb = modal('Send follow-up — '+(p.partnerCompany||p.company), pv.items.length ? `
+    const mb = modal('Send follow-up — '+(p.partnerCompany||p.name||p.company), pv.items.length ? `
       <div class="note" style="margin-top:0">This will be <b>attempt #${pv.count+1}</b>${pv.count?` · ${pv.count} sent before, last on ${fmtWhen(pv.lastAt)}`:' · first follow-up'}</div>
       <p class="small muted">To <b>${esc(pv.to)}</b>${pv.cc.length?' · cc '+esc(pv.cc.join(', ')):''}</p>
       <label>Still to do (added to the email automatically)</label>
@@ -1134,7 +1133,7 @@ function drawDetail(p){
   });
   if($('#d_cs')) $('#d_cs').onclick = e => busy(e.currentTarget, async()=>{ const r = await api('resendCountersign', Object.assign({id:p.id}, auth())); toast('Countersign email sent to '+r.sentTo); partnerDetail(p.id); });
   if($('#d_deltest')) $('#d_deltest').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Delete this test partner, its records and its test Drive folder?')) return; await api('deleteTest', Object.assign({id:p.id}, auth())); toast('Test deleted'); location.hash='partners'; });
-  if($('#d_arch')) $('#d_arch').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Archive '+p.company+'? Their portal link will stop working.')) return; await api('archivePartner', Object.assign({id:p.id}, auth())); toast('Archived'); location.hash='partners'; });
+  if($('#d_arch')) $('#d_arch').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Archive '+(p.name||p.company)+'? Their portal link will stop working.')) return; await api('archivePartner', Object.assign({id:p.id}, auth())); toast('Archived'); location.hash='partners'; });
 }
 function confirmBox(msg){ return window.confirm(msg); }
 
