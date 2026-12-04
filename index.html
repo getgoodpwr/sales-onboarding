@@ -213,7 +213,7 @@ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clou
 
 // Standard Pay table in agreement order. OK and NJ go in the two empty boxes next to VA (added by the portal).
 const STD = ['AZ','CA','CO','CT','FL','GA','IL','IN','KY','MD','ME','MO','NH','NC','NY','OH','OR','PA','SC','TX','UT','VA','OK','NJ'];
-const LR  = ['AZ','CA','CO','CT','FL','GA','IL','MD','ME','MO','NC','NH','NV','NY','OR','PA','SC','VA','NJ','OK'];   // NJ + OK = extra row the portal adds
+const LR  = ['AZ','CA','CO','CT','FL','GA','IL','MD','ME','MO','NC','NH','NV','NY','OR','PA','SC','VA','NJ','OK','OH'];   // NJ + OK + OH = extra row the portal adds
 const ALL = [...new Set(STD.concat(LR))].sort();
 const STATE = {AZ:'Arizona',CA:'California',CO:'Colorado',CT:'Connecticut',FL:'Florida',GA:'Georgia',IL:'Illinois',IN:'Indiana',
   KY:'Kentucky',NJ:'New Jersey',OK:'Oklahoma',MD:'Maryland',ME:'Maine',MO:'Missouri',NC:'North Carolina',NH:'New Hampshire',NV:'Nevada',NY:'New York',
@@ -422,12 +422,13 @@ async function buildAgreement(d, opt={}){
     // Standard Pay table — labels in the two empty boxes next to VA (last row)
     pages[10].drawText('OK', {x:198, y:792-(510.5+17.9), size:11.5, font:bold, color:k});
     pages[10].drawText('NJ', {x:354, y:792-(510.5+17.9), size:11.5, font:bold, color:k});
-    // LightReach Domestic Content table — one extra row with NJ and OK (same grid as the table above)
+    // LightReach Domestic Content table — one extra row with NJ, OK and OH (same grid as the table above)
     const top = 720.5, bot = 746.5;
     pages[10].drawRectangle({x:36, y:792-bot-0.5, width:468.5, height:1, color:k});
     [36.5,114.5,192.5,270.5,348.5,426.5,504.5].forEach(x=> pages[10].drawRectangle({x:x-0.5, y:792-bot-0.5, width:1, height:bot-top+0.5, color:k}));
     pages[10].drawText('NJ', {x:41.2, y:792-(top+18.2), size:11.5, font:bold, color:k});
-    pages[10].drawText('OK', {x:197.2, y:792-(top+18.2), size:11.5, font:bold, color:k}); }
+    pages[10].drawText('OK', {x:197.2, y:792-(top+18.2), size:11.5, font:bold, color:k});
+    pages[10].drawText('OH', {x:353.2, y:792-(top+18.2), size:11.5, font:bold, color:k}); }
   const fitC = drawBoxes(pages, font, d.exhibitC, AG.exC, ink);
   const fitG = drawBoxes(pages, font, d.goodleap, AG.gl, ink);
   if(opt.partnerSig){
