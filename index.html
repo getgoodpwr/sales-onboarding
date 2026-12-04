@@ -1028,6 +1028,7 @@ function drawDetail(p){
       ${p.link?`<a class="btn" href="${esc(p.link)}" target="_blank">Open partner view ↗</a>`:''}
       ${p.status!=='Draft'?`<button id="d_wel">💌 ${p.welcomeSentAt?'Resend welcome email':'Send welcome email'}${p.welcomeSentAt?` <span class="chip" style="margin-left:4px">sent ${esc(fmtWhen(p.welcomeSentAt).split(',')[0])}</span>`:''}</button>`:''}
       ${p.folderUrl?`<a class="btn" href="${esc(p.folderUrl)}" target="_blank">Drive folder ↗</a>`:''}
+      ${p.status!=='Draft' && (p.docs||[]).some(d=>d.status!=='Approved')?`<button id="d_ext">✅ Completed outside the portal</button>`:''}
       ${(p.docs||[]).some(d=>d.type==='AGREEMENT'&&d.status!=='Not Started'&&d.status!=='Approved')?`<button id="d_cs">Resend countersign email</button>`:''}
       <span style="flex:1"></span>${p.isTest?`<button class="danger sm" id="d_deltest">Delete test</button>`:`<button class="danger sm" id="d_arch">Archive</button>`}
     </div>
@@ -1064,7 +1065,8 @@ function drawDetail(p){
       ${m.countersignName?`<br><b>Countersigned by</b> ${esc(m.countersignName)} (${esc(m.countersignedBy)}) · ${fmtWhen(m.countersignedAt)}`:''}
       <br><b>SHA-256</b> <span style="font-family:monospace;font-size:11px">${esc(m.executedHash||d.hash)}</span>`;
     if(d.type==='W9' && m.signerName) info = `<b>Signed by</b> ${esc(m.signerName)} · ${esc(m.signerEmail)} · TIN type ${esc(m.tinType)} · ${fmtWhen(m.signedAtServer)}`;
-    if(d.type==='LICENSE' && m.notRequired) info = `<b>Partner says no license is required.</b> ${esc(m.explanation)}`;
+    if(m.external) info = `<b>✅ Completed outside the portal</b> · marked by ${esc(m.external.by)} · ${fmtWhen(m.external.at)}${m.external.note?`<br>${esc(m.external.note)}`:''}`;
+    else if(d.type==='LICENSE' && m.notRequired) info = `<b>Partner says no license is required.</b> ${esc(m.explanation)}`;
     else if(d.type==='LICENSE' && m.explanation) info = `<b>Partner note:</b> ${esc(m.explanation)}`;
     const canReview = d.status!=='Not Started' && d.status!=='Approved';
     const isNew = d.isNew && d.status==='Under Review';
@@ -1115,6 +1117,31 @@ function drawDetail(p){
     const mb = modal('Agreement preview', `<div class="pdfwrap" id="pv"></div>`, true);
     await renderPdf(bytes, $('#pv',mb));
   });
+  if($('#d_ext')) $('#d_ext').onclick = () => {
+    const open = p.docs.filter(d=>d.status!=='Approved');
+    const mb = modal('Completed outside the portal — '+(p.name||p.company),
+      `<p class="small muted" style="margin-top:0">Use this when the partner already signed somewhere else (like the old e-signature portal). The checked documents become <b>Approved</b>. Attaching the signed copies is optional. They’re saved to the partner’s Drive folder and locked.</p>
+       ${open.map(d=>`<div class="doc" data-x="${esc(d.docId)}" style="margin-bottom:10px">
+         <label class="radio" style="font-weight:600"><input type="checkbox" class="xc" ${d.type==='LICENSE'&&!d.market&&d.status==='Not Started'?'':'checked'}> ${esc(d.label)} <span class="small muted">(${esc(d.status)})</span></label>
+         <label class="drop" style="margin-top:6px"><input type="file" multiple accept="application/pdf,image/*" class="xf"><span class="xfn small">📎 Attach signed copy (optional)</span></label></div>`).join('')}
+       <div class="field"><label>Note for the activity log (optional)</label><input type="text" id="xnote" placeholder="e.g. Signed on the old e-signature portal on Nov 20"></div>
+       <div class="actions" style="justify-content:flex-end"><button class="primary" id="xgo">Mark as approved</button></div>`);
+    $$('.xf',mb).forEach(i=>i.onchange=()=>{ const f=[...i.files]; i.parentNode.querySelector('.xfn').textContent = f.length?'📎 '+f.map(x=>x.name).join(', '):'📎 Attach signed copy (optional)'; });
+    $('#xgo',mb).onclick = e => busy(e.currentTarget, async()=>{
+      const docs = [];
+      for(const el of $$('[data-x]',mb)){
+        if(!$('.xc',el).checked) continue;
+        const files = await Promise.all([...$('.xf',el).files].map(async f=>{
+          if(f.size>15*1024*1024) throw new Error(f.name+' is larger than 15 MB.');
+          return {name:f.name, mime:f.type||'application/octet-stream', b64:await fileToB64(f)};
+        }));
+        docs.push({docId:el.dataset.x, files});
+      }
+      if(!docs.length) throw new Error('Check at least one document.');
+      const np = await api('markExternal', Object.assign({id:p.id, docs, note:$('#xnote',mb).value.trim()}, auth()));
+      closeModal(); toast('Marked as approved ✨'); confetti(18); drawDetail(np);
+    });
+  };
   if($('#d_wel')) $('#d_wel').onclick = e => busy(e.currentTarget, async()=>{ const unfinished = !['Submitted','Approved'].includes(p.status);
     if(!confirmBox((unfinished?'Heads up: this partner hasn’t finished the agreement & W-9 yet.\n\n':'')+(p.welcomeSentAt?'Send the welcome email again':'Send the welcome email')+' to '+(p.isTest?p.createdBy+' (test)':p.email)+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
   if($('#d_fu')) $('#d_fu').onclick = e => busy(e.currentTarget, async()=>{
