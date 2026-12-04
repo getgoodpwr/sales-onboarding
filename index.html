@@ -85,6 +85,21 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .stat .n{font-family:"Bodoni Moda",serif;font-size:30px;font-weight:600}
 .stat .l{font-size:13px;color:var(--muted)}
 .stat.on{outline:2px solid var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{border-radius:14px;padding:16px 18px;background:linear-gradient(135deg,#fdf0f7,#f1ecff)}
+.kpi:nth-child(2){background:linear-gradient(135deg,#eef7ff,#f1ecff)} .kpi:nth-child(3){background:linear-gradient(135deg,#effaf0,#fdf6e7)}
+.kpi .n{font-family:"Bodoni Moda",serif;font-size:38px;font-weight:600;line-height:1.1}
+.kpi .l{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .d{font-size:12px;margin-top:4px;color:var(--muted)} .kpi .d.up{color:var(--accent2)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:8px;padding-top:16px}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.bars .b i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#d8b4fe,#f9a8d4);min-height:3px}
+.bars .b.now i{background:linear-gradient(180deg,#a78bfa,#ec4899)}
+.bars .b span{margin-top:4px} .bars .b em{font-style:normal;font-weight:700;color:#555;margin-bottom:3px}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.ins>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.ins h3{margin:0 0 4px;font-size:14px} .ins .big{font-size:22px;font-weight:700}
+.ins a.pl{display:block;font-size:13px;margin-top:3px;cursor:pointer}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:12px}
 .mbtn{padding:8px 0;justify-content:center;font-weight:600}
 .mbtn.on{background:#1f1f1f;color:#fff;border-color:#1f1f1f}
@@ -755,6 +770,56 @@ async function dashboard(){
   store.set('spo_list', {at:Date.now(), list});
   if(changed) renderDash(list, false);
 }
+/* ---------- Onboarding scoreboard (tests not counted) ---------- */
+function onboardedAt(p){ return p.welcomeSentAt || p.approvedAt || ''; }   // "onboarded" = welcome email went out (or approved)
+function scoreboard(list){
+  const real = list.filter(p=>!p.isTest);
+  const now = new Date(), day = 864e5;
+  const wk0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));   // Monday
+  const mo0 = new Date(now.getFullYear(), now.getMonth(), 1), yr0 = new Date(now.getFullYear(), 0, 1);
+  const pwk0 = new Date(wk0 - 7*day), pmo0 = new Date(now.getFullYear(), now.getMonth()-1, 1), pyr0 = new Date(now.getFullYear()-1, 0, 1);
+  const done = real.filter(p=>onboardedAt(p)).map(p=>Object.assign({}, p, {_at:new Date(onboardedAt(p))}));
+  const cnt = (a,b) => done.filter(p=>p._at>=a && p._at<b).length;
+  // same point in the previous period, so the comparison is fair
+  const wk = cnt(wk0, now), pwk = cnt(pwk0, new Date(pwk0.getTime() + (now - wk0)));
+  const mo = cnt(mo0, now), pmo = cnt(pmo0, new Date(Math.min(mo0, pmo0.getTime() + (now - mo0))));
+  const yr = cnt(yr0, now), pyr = cnt(pyr0, new Date(pyr0.getTime() + (now - yr0)));
+  const diff = (a,b,lbl) => a===b ? `Same as ${lbl}` : `<span>${a>b?'▲':'▼'} ${Math.abs(a-b)} vs ${lbl}</span>`;
+  const kpi = (n, l, d, up) => `<div class="kpi"><div class="l">${l}</div><div class="n">${n}</div><div class="d ${up?'up':''}">${d}</div></div>`;
+  // last 12 months
+  const months = [...Array(12)].map((_,i)=>{ const a=new Date(now.getFullYear(), now.getMonth()-11+i, 1), b=new Date(a.getFullYear(), a.getMonth()+1, 1);
+    return {lbl:a.toLocaleDateString([], {month:'short'}), n:cnt(a,b), now:i===11}; });
+  const max = Math.max(1, ...months.map(m=>m.n));
+  // insights
+  const days = done.filter(p=>p.invitedAt).map(p=>(p._at - new Date(p.invitedAt))/day).filter(x=>x>=0);
+  const avg = days.length ? (days.reduce((a,b)=>a+b,0)/days.length) : null;
+  const cs = real.filter(p=>p.awaitingCs);
+  const stuck = real.filter(p=>['Invited','In Progress','Action Needed'].includes(p.status) && p.updatedAt && (now - new Date(p.updatedAt))/day >= 7)
+    .sort((a,b)=>String(a.updatedAt).localeCompare(String(b.updatedAt)));
+  const review = real.filter(p=>p.status==='Submitted' || p.needsReview>0 || p.newUploads>0);
+  const invMo = real.filter(p=>p.invitedAt && new Date(p.invitedAt)>=mo0).length;
+  const mk = {}; done.filter(p=>p._at>=yr0).forEach(p=>p.markets.forEach(m=>mk[m]=(mk[m]||0)+1));
+  const topMk = Object.entries(mk).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const plist = (arr, extra) => arr.slice(0,4).map(p=>`<a class="pl" href="#partner/${esc(p.id)}">${esc(p.company)}${extra?` <span class="small muted">${extra(p)}</span>`:''}</a>`).join('') + (arr.length>4?`<div class="small muted">+${arr.length-4} more</div>`:'');
+  const ago = p => Math.floor((now - new Date(p.updatedAt))/day)+' days quiet';
+  return `<div class="card">
+    <div class="actions" style="margin-bottom:12px"><h2 style="flex:1;margin:0">🏆 Onboarded</h2><span class="small muted">Counts a partner when their welcome email goes out. Tests aren’t counted.</span></div>
+    <div class="kpis">
+      ${kpi(wk, '📅 This week', diff(wk,pwk,'last week'), wk>pwk)}
+      ${kpi(mo, '🗓️ This month', diff(mo,pmo,'last month'), mo>pmo)}
+      ${kpi(yr, '🎉 This year', diff(yr,pyr,'last year'), yr>pyr)}
+    </div>
+    <h3 style="margin:18px 0 0;font-size:14px">Last 12 months</h3>
+    <div class="bars">${months.map(m=>`<div class="b ${m.now?'now':''}" title="${m.n} onboarded"><em>${m.n||''}</em><i style="height:${Math.round(m.n/max*80)}%"></i><span>${m.lbl}</span></div>`).join('')}</div>
+    <div class="ins">
+      <div><h3>⏱️ Average time to onboard</h3><div class="big">${avg===null?'—':avg<1?'< 1 day':avg.toFixed(1)+' days'}</div><div class="small muted">From invite to welcome email</div></div>
+      <div><h3>✍️ Waiting for countersign</h3><div class="big">${cs.length}</div>${cs.length?plist(cs):'<div class="small muted">All signed agreements are countersigned 🌷</div>'}</div>
+      <div><h3>👀 Needs your review</h3><div class="big">${review.length}</div>${review.length?plist(review, p=>p.newUploads?'· new upload':''):'<div class="small muted">Nothing to review</div>'}</div>
+      <div><h3>🐢 Quiet for 7+ days</h3><div class="big">${stuck.length}</div>${stuck.length?plist(stuck, ago)+'<div class="small muted" style="margin-top:4px">Good ones to send a follow-up to</div>':'<div class="small muted">Everyone’s moving along</div>'}</div>
+      <div><h3>📨 Invites sent this month</h3><div class="big">${invMo}</div><div class="small muted">${invMo && mo ? Math.round(Math.min(1, mo/invMo)*100)+'% already onboarded' : 'New partners invited since the 1st'}</div></div>
+      <div><h3>🗺️ Top markets this year</h3>${topMk.length?topMk.map(([m,n])=>`<span class="mk" title="${esc(STATE[m]||m)}">${m} · ${n}</span>`).join(' '):'<div class="small muted">No onboarded partners yet this year</div>'}</div>
+    </div></div>`;
+}
 function renderDash(list, fromCache){
   const keepQ = $('#q') ? $('#q').value : '';
   const groups = {
@@ -769,6 +834,7 @@ function renderDash(list, fromCache){
       <div class="sub">${new Date().toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'})} · ${list.filter(groups.review[1]).length ? list.filter(groups.review[1]).length+' partner(s) waiting for your review 👀' : 'Nothing waiting for review — yay! 🌷'}</div></div></div>
     <div class="actions" style="margin-bottom:14px"><h1 style="flex:1;margin:0">Sales Partners</h1><button id="runtest" title="Creates a sample partner and opens their portal. Emails only go to you.">🧪 Run a test</button><a class="btn primary" href="#new">+ New Sales Partner</a></div>
     <div class="stats">${Object.entries(groups).map(([k,[l,f]])=>`<div class="stat ${DASH_FILTER===k?'on':''}" data-f="${k}"><span class="ico">${{all:'🌈',waiting:'⏳',review:'👀',done:'🎉',draft:'📝'}[k]}</span><div class="n">${list.filter(f).length}</div><div class="l">${l}</div></div>`).join('')}</div>
+    ${scoreboard(list)}
     <div class="card" style="padding:0">
       <div style="padding:14px 16px"><input type="text" id="q" placeholder="Search company, contact, email or market…"></div>
       <div style="overflow-x:auto"><table><thead><tr><th>Sales Partner</th><th class="hide-sm">Markets</th><th>Documents</th><th>Status</th><th class="hide-sm">Updated</th></tr></thead><tbody id="rows"></tbody></table></div>
