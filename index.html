@@ -1026,7 +1026,7 @@ function drawDetail(p){
       ${p.link && !['Submitted','Approved'].includes(p.status)?`<button id="d_fu">📨 Send follow-up${p.followUpCount?` <span class="chip" style="margin-left:4px">${p.followUpCount} sent</span>`:''}</button>`:''}
       <button id="d_prev">Preview agreement</button>
       ${p.link?`<a class="btn" href="${esc(p.link)}" target="_blank">Open partner view ↗</a>`:''}
-      ${['Submitted','Approved'].includes(p.status)?`<button id="d_wel">${p.welcomeSentAt?'Resend welcome email':'Send welcome email'}</button>`:''}
+      ${p.status!=='Draft'?`<button id="d_wel">💌 ${p.welcomeSentAt?'Resend welcome email':'Send welcome email'}${p.welcomeSentAt?` <span class="chip" style="margin-left:4px">sent ${esc(fmtWhen(p.welcomeSentAt).split(',')[0])}</span>`:''}</button>`:''}
       ${p.folderUrl?`<a class="btn" href="${esc(p.folderUrl)}" target="_blank">Drive folder ↗</a>`:''}
       ${(p.docs||[]).some(d=>d.type==='AGREEMENT'&&d.status!=='Not Started'&&d.status!=='Approved')?`<button id="d_cs">Resend countersign email</button>`:''}
       <span style="flex:1"></span>${p.isTest?`<button class="danger sm" id="d_deltest">Delete test</button>`:`<button class="danger sm" id="d_arch">Archive</button>`}
@@ -1115,7 +1115,8 @@ function drawDetail(p){
     const mb = modal('Agreement preview', `<div class="pdfwrap" id="pv"></div>`, true);
     await renderPdf(bytes, $('#pv',mb));
   });
-  if($('#d_wel')) $('#d_wel').onclick = e => busy(e.currentTarget, async()=>{ if(!confirmBox('Send the welcome email to '+p.email+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
+  if($('#d_wel')) $('#d_wel').onclick = e => busy(e.currentTarget, async()=>{ const unfinished = !['Submitted','Approved'].includes(p.status);
+    if(!confirmBox((unfinished?'Heads up: this partner hasn’t finished the agreement & W-9 yet.\n\n':'')+(p.welcomeSentAt?'Send the welcome email again':'Send the welcome email')+' to '+(p.isTest?p.createdBy+' (test)':p.email)+'?')) return; await api('sendWelcome', Object.assign({id:p.id}, auth())); toast('Welcome email sent'); partnerDetail(p.id); });
   if($('#d_fu')) $('#d_fu').onclick = e => busy(e.currentTarget, async()=>{
     const pv = await api('followUpPreview', Object.assign({id:p.id}, auth()));
     const mb = modal('Send follow-up — '+(p.partnerCompany||p.company), pv.items.length ? `
